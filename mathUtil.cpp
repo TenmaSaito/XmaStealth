@@ -65,7 +65,7 @@ bool CollisionBoxZ(D3DXVECTOR4 rect, D3DXVECTOR3 pos)
 HRESULT CheckIndex(int nIndexMax, int nIndex, int nIndexMin)
 {
 	if (nIndex < nIndexMin || nIndex >= nIndexMax)
-	{
+	{ // 範囲外
 		return E_FAIL;
 	}
 
@@ -77,7 +77,7 @@ HRESULT CheckIndex(int nIndexMax, int nIndex, int nIndexMin)
 //==================================================================================
 POINT_RECT SetPointRect(D3DXVECTOR3 p1, D3DXVECTOR3 p2, D3DXVECTOR3 p3, D3DXVECTOR3 p4)
 {
-	POINT_RECT pointrect = {};
+	POINT_RECT pointrect = {};		// 設定した四隅
 
 	pointrect.point1 = p1;
 	pointrect.point2 = p2;
@@ -92,7 +92,7 @@ POINT_RECT SetPointRect(D3DXVECTOR3 p1, D3DXVECTOR3 p2, D3DXVECTOR3 p3, D3DXVECT
 //==================================================================================
 POINT_RECT SetRectToPointRect(RECT rect)
 {
-	POINT_RECT prRect = {};
+	POINT_RECT prRect = {};		// 変換後の四隅
 
 	prRect.point1 = D3DXVECTOR3((float)rect.left, (float)rect.top, 0.0f);
 	prRect.point2 = D3DXVECTOR3((float)rect.right, (float)rect.top, 0.0f);
@@ -107,7 +107,7 @@ POINT_RECT SetRectToPointRect(RECT rect)
 //==================================================================================
 void HomingPosToPos(D3DXVECTOR3 posTarget, D3DXVECTOR3 *posMover, float fSpeed)
 {
-	float fAngle = 0.0f;
+	float fAngle = 0.0f;		// 対象への角度
 
 	fAngle = atan2f(posTarget.x - posMover->x, posTarget.z - posMover->z);
 
@@ -120,7 +120,7 @@ void HomingPosToPos(D3DXVECTOR3 posTarget, D3DXVECTOR3 *posMover, float fSpeed)
 //==================================================================================
 float GetPosToPos(D3DXVECTOR3 posTarget, D3DXVECTOR3 posMover)
 {
-	float fAngle = 0.0f;
+	float fAngle = 0.0f;		// 対象への角度
 
 	fAngle = atan2f(posTarget.x - posMover.x, posTarget.z - posMover.z);
 
@@ -130,7 +130,7 @@ float GetPosToPos(D3DXVECTOR3 posTarget, D3DXVECTOR3 posMover)
 		fAngle += D3DX_PI * 2.0f;
 	}
 	else if (fAngle >= D3DX_PI)
-	{
+	{ // π以上なら1周分戻す
 		fAngle -= D3DX_PI * 2.0f;
 	}
 
@@ -144,11 +144,11 @@ float GetPosToPos(D3DXVECTOR3 posTarget, D3DXVECTOR3 posMover)
 float RepairRot(float fRot)
 {
 	if (fRot > D3DX_PI)
-	{
+	{ // πを超えたら1周分戻す
 		fRot -= D3DX_PI * 2.0f;
 	}
 	else if (fRot <= -D3DX_PI)
-	{
+	{ // -π以下なら1周分進める
 		fRot += D3DX_PI * 2.0f;
 	}
 
@@ -206,35 +206,35 @@ D3DXVECTOR3 RepairedRot(const D3DXVECTOR3 rotIn)
 //==================================================================================
 D3DXVECTOR3 GetPosBetweenPos(D3DXVECTOR3 pos1, D3DXVECTOR3 pos2)
 {
-	D3DXVECTOR3 posResult = D3DXVECTOR3_NULL;
+	D3DXVECTOR3 posResult = D3DXVECTOR3_NULL;		// 中点の座標
 
-	/*** X座標を比較し大きい方から差分を求める ***/
+	/*** X座標の中点を求める ***/
 	if (pos1.x >= pos2.x)
 	{
 		posResult.x = (pos1.x + pos2.x) * 0.5f;
 	}
 	else
-	{
+	{ // pos2 の方が大きい
 		posResult.x = (pos2.x + pos1.x) * 0.5f;
 	}
 
-	/*** Y座標を比較し大きい方から差分を求める ***/
+	/*** Y座標の中点を求める ***/
 	if (pos1.y >= pos2.y)
 	{
 		posResult.y = (pos1.y + pos2.y) * 0.5f;
 	}
 	else
-	{
+	{ // pos2 の方が大きい
 		posResult.y = (pos2.y + pos1.y) * 0.5f;
 	}
 
-	/*** Z座標を比較し大きい方から差分を求める ***/
+	/*** Z座標の中点を求める ***/
 	if (pos1.z >= pos2.z)
 	{
 		posResult.z = (pos1.z + pos2.z) * 0.5f;
 	}
 	else
-	{
+	{ // pos2 の方が大きい
 		posResult.z = (pos2.z + pos1.z) * 0.5f;
 	}
 
@@ -247,18 +247,18 @@ D3DXVECTOR3 GetPosBetweenPos(D3DXVECTOR3 pos1, D3DXVECTOR3 pos2)
 //==================================================================================
 D3DXCOLOR GetRandomColor(bool bUseAlphaRand)
 {
-	D3DXCOLOR col;
+	D3DXCOLOR col;		// 求めた色
 
 	col.r = (float)((rand() % 100) * 0.01f);
 	col.g = (float)((rand() % 100) * 0.01f);
 	col.b = (float)((rand() % 100) * 0.01f);
 
 	if (bUseAlphaRand)
-	{
+	{ // α値も乱数にする
 		col.a = (float)((rand() % 100) * 0.01f);
 	}
 	else
-	{
+	{ // 不透明で固定
 		col.a = 1.0f;
 	}
 
@@ -270,25 +270,25 @@ D3DXCOLOR GetRandomColor(bool bUseAlphaRand)
 //==================================================================================
 float GetPTPLength(D3DXVECTOR3 pos1, D3DXVECTOR3 pos2)
 {
-	float fLength = 0.0f;
+	float fLength = 0.0f;		// 2点間の距離
 
 	if (pos1.x >= pos2.x
 		&& pos1.y >= pos2.y)
-	{
+	{ // X・Yともに pos1 の方が大きい
 		fLength = sqrtf(powf((pos1.x - pos2.x), 2) + powf((pos1.y - pos2.y), 2));
 	}
 	else if (pos1.x >= pos2.x
 		&& pos1.y <= pos2.y)
-	{
+	{ // Xは pos1、Yは pos2 の方が大きい
 		fLength = sqrtf(powf((pos1.x - pos2.x), 2) + powf((pos2.y - pos1.y), 2));
 	}
 	else if (pos1.x <= pos2.x
 		&& pos1.y >= pos2.y)
-	{
+	{ // Xは pos2、Yは pos1 の方が大きい
 		fLength = sqrtf(powf((pos2.x - pos1.x), 2) + powf((pos1.y - pos2.y), 2));
 	}
 	else
-	{
+	{ // X・Yともに pos2 の方が大きい
 		fLength = sqrtf(powf((pos2.x - pos1.x), 2) + powf((pos2.y - pos1.y), 2));
 	}
 
@@ -300,8 +300,8 @@ float GetPTPLength(D3DXVECTOR3 pos1, D3DXVECTOR3 pos2)
 //==================================================================================
 void RollPolygon(VERTEX_2D* pVtx, D3DXVECTOR3 pos, float fWidth, float fHeight, float fRot, int nSpeed)
 {
-	float fLength = sqrtf(powf(fWidth, 2.0f) + powf(fHeight, 2.0f));
-	float fAngle = atan2f(fWidth, fHeight);
+	float fLength = sqrtf(powf(fWidth, 2.0f) + powf(fHeight, 2.0f));		// 対角線の長さ
+	float fAngle = atan2f(fWidth, fHeight);		// 対角線の角度
 
 	/*** 頂点バッファのポインタがNULLの場合、処理を行わずにスキップ ***/
 	if (pVtx == NULL)
@@ -384,7 +384,7 @@ void SetDefaultPolygon2D(VERTEX_2D *pVtx, D3DXCOLOR col)
 	}
 
 	for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-	{
+	{ // 4頂点の共通項目を設定
 		pVtx[nCntVtx].rhw = 1.0f;		// 座標変換用係数
 		pVtx[nCntVtx].col = col;		// 頂点カラー
 	}
@@ -401,7 +401,7 @@ void SetDefaultPolygon2D(VERTEX_2D *pVtx, D3DXCOLOR col)
 //==================================================================================
 D3DXVECTOR3 DegreeToRadian(D3DXVECTOR3 degree)
 {
-	D3DXVECTOR3 radian;
+	D3DXVECTOR3 radian;		// 変換後の角度(ラジアン)
 
 	radian.x = D3DXToRadian(degree.x);
 	/** 角度の修正! **/
@@ -410,7 +410,7 @@ D3DXVECTOR3 DegreeToRadian(D3DXVECTOR3 degree)
 		radian.x += D3DX_PI * 2.0f;
 	}
 	else if (radian.x >= D3DX_PI)
-	{
+	{ // π以上なら1周分戻す
 		radian.x -= D3DX_PI * 2.0f;
 	}
 
@@ -421,7 +421,7 @@ D3DXVECTOR3 DegreeToRadian(D3DXVECTOR3 degree)
 		radian.y += D3DX_PI * 2.0f;
 	}
 	else if (radian.y >= D3DX_PI)
-	{
+	{ // π以上なら1周分戻す
 		radian.y -= D3DX_PI * 2.0f;
 	}
 
@@ -432,7 +432,7 @@ D3DXVECTOR3 DegreeToRadian(D3DXVECTOR3 degree)
 		radian.z += D3DX_PI * 2.0f;
 	}
 	else if (radian.z >= D3DX_PI)
-	{
+	{ // π以上なら1周分戻す
 		radian.z -= D3DX_PI * 2.0f;
 	}
 
@@ -444,7 +444,7 @@ D3DXVECTOR3 DegreeToRadian(D3DXVECTOR3 degree)
 //==================================================================================
 D3DXVECTOR3 RadianToDegree(D3DXVECTOR3 radian)
 {
-	D3DXVECTOR3 degree;
+	D3DXVECTOR3 degree;		// 変換後の角度(度)
 
 	degree.x = D3DXToDegree(radian.x);
 	degree.y = D3DXToDegree(radian.y);
@@ -458,7 +458,7 @@ D3DXVECTOR3 RadianToDegree(D3DXVECTOR3 radian)
 //==================================================================================
 D3DXVECTOR3 INTToFloat(INT_VECTOR3 nVector3)
 {
-	D3DXVECTOR3 rot = D3DXVECTOR3_NULL;
+	D3DXVECTOR3 rot = D3DXVECTOR3_NULL;		// 変換後のベクトル
 
 	rot.x = (float)nVector3.x;
 	rot.y = (float)nVector3.y;
@@ -472,7 +472,7 @@ D3DXVECTOR3 INTToFloat(INT_VECTOR3 nVector3)
 //==================================================================================
 D3DXVECTOR2 INTToFloat(INT_VECTOR2 nVector2)
 {
-	D3DXVECTOR2 tex = D3DXVECTOR2(0.0f, 0.0f);
+	D3DXVECTOR2 tex = D3DXVECTOR2(0.0f, 0.0f);		// 変換後のベクトル
 
 	tex.x = (float)nVector2.x;
 	tex.y = (float)nVector2.y;
@@ -486,7 +486,7 @@ D3DXVECTOR2 INTToFloat(INT_VECTOR2 nVector2)
 void SetVtxTexture(VERTEX_2D* pVtx, float x, float y)
 {
 	if (pVtx == NULL)
-	{
+	{ // 頂点情報が無効
 		return;
 	}
 
@@ -509,7 +509,7 @@ void SetVtxTexture(VERTEX_2D* pVtx, float x, float y)
 void SetVtxTexture(VERTEX_3D* pVtx, float x, float y)
 {
 	if (pVtx == NULL)
-	{
+	{ // 頂点情報が無効
 		return;
 	}
 
@@ -531,8 +531,8 @@ void SetVtxTexture(VERTEX_3D* pVtx, float x, float y)
 //==================================================================================
 D3DXVECTOR3 GetRandomVector3(int nRangeX, int nRangeY, int nRangeZ)
 {
-	int x, y, z = {};
-	D3DXVECTOR3 vecRandom = {};
+	int x, y, z = {};		// 乱数で求めた各軸の値
+	D3DXVECTOR3 vecRandom = {};		// 求めたベクトル
 
 	x = rand() % nRangeX - (nRangeX / 2);
 	y = rand() % nRangeY - (nRangeY / 2);
@@ -550,9 +550,9 @@ D3DXVECTOR3 GetRandomVector3(int nRangeX, int nRangeY, int nRangeZ)
 //==================================================================================
 void SetIndexedVertex(VERTEX_3D* pVtx, D3DXVECTOR3 pos, int nXBlock, int nZBlock, float fWidth, float fDepth)
 {
-	float fOnceWidth = fWidth / (nXBlock + 1);
-	float fOnceDepth = fDepth / (nZBlock + 1);
-	float fX = ((nXBlock - 1) / 2);
+	float fOnceWidth = fWidth / (nXBlock + 1);		// 1ブロックあたりの幅
+	float fOnceDepth = fDepth / (nZBlock + 1);		// 1ブロックあたりの奥行
+	float fX = ((nXBlock - 1) / 2);		// X方向の中央のブロック番号 (現在は未使用)
 
 	/*** NULLチェック ***/
 	if (pVtx == NULL)
@@ -561,9 +561,9 @@ void SetIndexedVertex(VERTEX_3D* pVtx, D3DXVECTOR3 pos, int nXBlock, int nZBlock
 	}
 
 	for (int nCntZBlock = 0; nCntZBlock < (nZBlock + 1); nCntZBlock++)
-	{
+	{ // 奥の行から手前の行へ
 		for (int nCntXBlock = 0; nCntXBlock < (nXBlock + 1); nCntXBlock++)
-		{
+		{ // 行の左から右へ
 			pVtx[nCntXBlock + (nCntZBlock * (nXBlock + 1))].pos.x = pos.x - (fWidth * 0.5f) + (fOnceWidth * nCntXBlock);
 			pVtx[nCntXBlock + (nCntZBlock * (nXBlock + 1))].pos.y = pos.y;
 			pVtx[nCntXBlock + (nCntZBlock * (nXBlock + 1))].pos.z = pos.z + (fDepth * 0.5f) - (fOnceDepth * nCntZBlock);
@@ -580,25 +580,25 @@ void SetIndexedVertex(VERTEX_3D* pVtx, D3DXVECTOR3 pos, int nXBlock, int nZBlock
 //==================================================================================
 int SetIndex(_Inout_ WORD *pIdx, _In_ int nXBlock, _In_ int nZBlock, _In_ int nOffSet, _Inout_opt_ WORD *pIdxSub)
 {
-	int nMaxIndex = (((nXBlock + 1) * 2) * nZBlock) + (2 * (nZBlock - 1));
-	int nCount = 0;
-	int nCounts = 0;
-	int nLine = 0;
-	int nCntIndex;
+	int nMaxIndex = (((nXBlock + 1) * 2) * nZBlock) + (2 * (nZBlock - 1));		// インデックスの総数 (行の折り返し用の縮退分を含む)
+	int nCount = 0;		// 下の行の横方向の位置
+	int nCounts = 0;		// 上の行の横方向の位置
+	int nLine = 0;		// 現在の行
+	int nCntIndex;		// 設定中のインデックス
 	if (pIdx == NULL)
-	{
+	{ // 出力先が無い
 		return -1;
 	}
 
 	for (nCntIndex = 0; nCntIndex < nMaxIndex; nCntIndex++)
-	{
+	{ // 上下の行を交互に結ぶ順でインデックスを設定
 		if (nCntIndex != 0 && nCounts == (nXBlock + 1))
 		{ // 0ではなく、且つ上辺の点が右端に着いたとき
 			nCounts--;
 			pIdx[nCntIndex] = nCounts + ((nXBlock + 1) * nLine);
 
 			if (pIdxSub != NULL)
-			{
+			{ // オフセットを足す前の番号を控える
 				pIdxSub[nCntIndex] = pIdx[nCntIndex];
 			}
 
@@ -613,20 +613,20 @@ int SetIndex(_Inout_ WORD *pIdx, _In_ int nXBlock, _In_ int nZBlock, _In_ int nO
 			pIdx[nCntIndex] = nCount + ((nXBlock + 1) * (nLine + 1));
 
 			if (pIdxSub != NULL)
-			{
+			{ // オフセットを足す前の番号を控える
 				pIdxSub[nCntIndex] = pIdx[nCntIndex];
 			}
 
 			pIdx[nCntIndex] += nOffSet;
 		}
 		else
-		{
+		{ // 行の途中
 			if (nCntIndex == 0)
 			{ // 初回限定0の場合
 				pIdx[nCntIndex] = nCount + ((nXBlock + 1) * (nLine + 1));
 
 				if (pIdxSub != NULL)
-				{
+				{ // オフセットを足す前の番号を控える
 					pIdxSub[nCntIndex] = pIdx[nCntIndex];
 				}
 
@@ -639,7 +639,7 @@ int SetIndex(_Inout_ WORD *pIdx, _In_ int nXBlock, _In_ int nZBlock, _In_ int nO
 				pIdx[nCntIndex] = nCount + ((nXBlock + 1) * (nLine + 1));
 
 				if (pIdxSub != NULL)
-				{
+				{ // オフセットを足す前の番号を控える
 					pIdxSub[nCntIndex] = pIdx[nCntIndex];
 				}
 
@@ -652,7 +652,7 @@ int SetIndex(_Inout_ WORD *pIdx, _In_ int nXBlock, _In_ int nZBlock, _In_ int nO
 				pIdx[nCntIndex] = nCounts + ((nXBlock + 1) * nLine);
 
 				if (pIdxSub != NULL)
-				{
+				{ // オフセットを足す前の番号を控える
 					pIdxSub[nCntIndex] = pIdx[nCntIndex];
 				}
 
@@ -671,7 +671,7 @@ int SetIndex(_Inout_ WORD *pIdx, _In_ int nXBlock, _In_ int nZBlock, _In_ int nO
 //==================================================================================
 void RepairFloat(float *pTarget, int nCnt)
 {
-	int nTruncated;
+	int nTruncated;		// 切り捨て用の整数値
 	nTruncated = *pTarget * 10 * nCnt;
 	nTruncated /= 10 * nCnt;
 	*pTarget = nTruncated;
@@ -682,7 +682,7 @@ void RepairFloat(float *pTarget, int nCnt)
 //==================================================================================
 void UnableZFunction(void)
 {
-	LPDIRECT3DDEVICE9 pDevice = GetDevice();
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイスへのポインタ
 
 	/*** Zテストを無効にする ***/
 	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
@@ -701,7 +701,7 @@ void UnableZFunction(void)
 //==================================================================================
 void AbleAlphaFunction(D3DCMPFUNC alphaFunc, DWORD dwAlphaRef)
 {
-	LPDIRECT3DDEVICE9 pDevice = GetDevice();
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイスへのポインタ
 
 	/*** アルファテストを有効にする ***/
 	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);		// アルファテストを有効
@@ -725,10 +725,10 @@ void AbleAlphaFunction(D3DCMPFUNC alphaFunc, DWORD dwAlphaRef)
 //==================================================================================
 void EndFunction(void)
 {
-	LPDIRECT3DDEVICE9 pDevice = GetDevice();
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイスへのポインタ
 
 	if (g_aRStateInfo[D3DRS_ALPHATESTENABLE].dwValue == TRUE)
-	{
+	{ // アルファテストが有効なら元に戻す
 		/*** アルファテストを無効にする ***/
 		pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);		// アルファテストを無効化
 
@@ -744,7 +744,7 @@ void EndFunction(void)
 	}
 
 	if (g_aRStateInfo[D3DRS_ZWRITEENABLE].dwValue == FALSE)
-	{
+	{ // Zバッファへの書き込みが無効なら元に戻す
 		/*** Zテストを有効にする ***/
 		pDevice->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
@@ -763,7 +763,7 @@ bool CheckPath(_In_ const char *pFileName)
 {
 #ifndef _PATHCHECK_NO_WARNINGS
 	if (strstr(pFileName, "C:") != NULL)
-	{
+	{ // 絶対パスの指定を警告
 		GenerateMessageBox(MB_ICONWARNING,
 			"Warnings!",
 			"アドレスが絶対パスの可能性があります。\n相対パスに切り替えてください。\n\n対象パス : %s",
@@ -785,7 +785,7 @@ void GenerateMessageBox(_In_ UINT nType, _In_ const char *pCaption, _In_ const c
 #ifdef _DEBUG
 	HWND hWnd = GetHandleWindow();		// 親ウィンドウ
 	if (hWnd == NULL)
-	{
+	{ // ウィンドウハンドルが無効
 		return;
 	}
 
@@ -805,7 +805,7 @@ void GenerateMessageBox(_In_ UINT nType, _In_ const char *pCaption, _In_ const c
 //==================================================================================
 void SetCullingType(D3DCULL type)
 {
-	LPDIRECT3DDEVICE9 pDevice = GetDevice();
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイスへのポインタ
 
 	pDevice->SetRenderState(D3DRS_CULLMODE, type);
 }

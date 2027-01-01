@@ -58,7 +58,7 @@ void InitGameClearBg(void)
 	SetFullScreenPolygon(pVtx);
 
 	for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-	{
+	{ // 4頂点の共通項目を設定
 		pVtx[nCntVtx].rhw = 1.0f;				// 座標変換用係数
 		pVtx[nCntVtx].col = D3DXCOLOR_NULL;		// 頂点カラー
 	}

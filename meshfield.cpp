@@ -68,7 +68,7 @@ void InitMeshfield(void)
 void UninitMeshfield(void)
 {
 	for (int nCntField = 0; nCntField < MAX_MESH; nCntField++)
-	{
+	{ // 全メッシュフィールドのバッファを破棄
 		/*** 頂点バッファ・インデックスバッファの破棄 ***/
 		RELEASE(g_aMField[nCntField].pVtxBuff);
 		RELEASE(g_aMField[nCntField].pIdxBuff);
@@ -92,7 +92,7 @@ void DrawMeshfield(void)
 	D3DXMATRIX mtxRot, mtxTrans;					// 計算用マトリックス
 
 	for (int nCntField = 0; nCntField < MAX_MESH; nCntField++)
-	{
+	{ // 全メッシュフィールドを描画
 		PMESHFIELD pField = &g_aMField[nCntField];		// 描画するメッシュフィールド
 
 		if (pField->bUse == false)
@@ -142,7 +142,7 @@ void SetMeshField(D3DXVECTOR3 pos, D3DXVECTOR3 rot, float fWidth, float fDepth, 
 	}
 
 	for (int nCntField = 0; nCntField < MAX_MESH; nCntField++)
-	{
+	{ // 未使用のメッシュフィールドを探して設置
 		PMESHFIELD pField = &g_aMField[nCntField];		// 設置先のメッシュフィールド
 
 		if (pField->bUse == true)
@@ -209,12 +209,12 @@ bool CollisionMeshField(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pM
 	bool bLand = false;		// 着地したか
 
 	if (pPos == NULL || pPosOld == NULL || pMove == NULL)
-	{
+	{ // 引数が無効
 		return false;
 	}
 
 	for (int nCntField = 0; nCntField < MAX_MESH; nCntField++)
-	{
+	{ // 全メッシュフィールドとの当たり判定
 		PMESHFIELD pField = &g_aMField[nCntField];		// 判定するメッシュフィールド
 
 		if (pField->bUse == false)
@@ -223,7 +223,7 @@ bool CollisionMeshField(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pM
 		}
 
 		/*** 大まかな範囲内か (x:左端 y:右端 z:手前端 w:奥端) ***/
-		D3DXVECTOR4 rect;
+		D3DXVECTOR4 rect;		// メッシュフィールドの範囲 (x:左 y:右 z:手前 w:奥)
 		rect.x = pField->pos.x - (pField->fWidth * COLLISION_RANGE_LEFT);
 		rect.y = pField->pos.x + (pField->fWidth * COLLISION_RANGE_RIGHT);
 		rect.z = pField->pos.z - (pField->fDepth * COLLISION_RANGE_DEPTH);
@@ -241,7 +241,7 @@ bool CollisionMeshField(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pM
 		int nNumPrim = MESH_PRIM_NUM(pField->nXBlock, pField->nZBlock);		// 三角形の数
 
 		for (int nCntPrim = 0; nCntPrim < nNumPrim; nCntPrim++)
-		{
+		{ // 全三角形を順に判定
 			const WORD *pIdxTri = &pField->aIdx[nCntPrim];		// この三角形のインデックス(3つ)
 
 			if (pIdxTri[0] == pIdxTri[1] || pIdxTri[1] == pIdxTri[2])
@@ -252,7 +252,7 @@ bool CollisionMeshField(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pM
 			/*** 三角形の頂点をワールド座標で取得 ***/
 			D3DXVECTOR3 aPosTri[3];		// 三角形の頂点
 			for (int nCntVtx = 0; nCntVtx < 3; nCntVtx++)
-			{
+			{ // 頂点をワールド座標へ変換
 				D3DXVec3TransformCoord(&aPosTri[nCntVtx], &pVtx[pIdxTri[nCntVtx]].pos, &pField->mtxWorld);
 			}
 
@@ -265,7 +265,7 @@ bool CollisionMeshField(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pM
 				bLand = true;
 
 				if (pVecNor != NULL)
-				{
+				{ // 法線の出力先あり
 					*pVecNor = nor;
 				}
 			}
@@ -287,7 +287,7 @@ static bool GetTriangleHeight(const D3DXVECTOR3 *pPos, const D3DXVECTOR3 aPosTri
 	float afCross[3] = {};		// 各辺と位置の外積(XZ平面)
 
 	for (int nCntLine = 0; nCntLine < 3; nCntLine++)
-	{
+	{ // 3辺それぞれで内外を判定
 		D3DXVECTOR3 vecLine = aPosTri[(nCntLine + 1) % 3] - aPosTri[nCntLine];		// 辺のベクトル
 		D3DXVECTOR3 vecToPos = *pPos - aPosTri[nCntLine];							// 辺の始点 → 位置
 
@@ -308,7 +308,7 @@ static bool GetTriangleHeight(const D3DXVECTOR3 *pPos, const D3DXVECTOR3 aPosTri
 	D3DXVec3Normalize(&nor, &nor);
 
 	/*** 平面の方程式から高さを求める ***/
-	float fHeight = aPosTri[0].y - ((1.0f / nor.y) * ((nor.x * (pPos->x - aPosTri[0].x)) + (nor.z * (pPos->z - aPosTri[0].z))));
+	float fHeight = aPosTri[0].y - ((1.0f / nor.y) * ((nor.x * (pPos->x - aPosTri[0].x)) + (nor.z * (pPos->z - aPosTri[0].z))));		// 平面の式から求めた、その位置の高さ
 
 	if (bOdd == false)
 	{ // 偶数番目は絶対値を取る (元の仕様)

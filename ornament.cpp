@@ -99,7 +99,7 @@ void InitOrnament(void)
 	ZeroMemory(&g_aOrnamentInfo[0], sizeof g_aOrnamentInfo);
 
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントのビルボード番号を無効にする
 		g_aOrnament[nCntOrnament].nIdxBill = -1;
 	}
 
@@ -132,7 +132,7 @@ void UpdateOrnament(void)
 	}
 
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントを更新
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 更新するオーナメント
 
 		if (pOrnament->bUse == false)
@@ -148,7 +148,7 @@ void UpdateOrnament(void)
 		}
 
 		if (pOrnament->bCatchedTree == true)
-		{
+		{ // ツリーに付いている数を数える
 			nCounterPutted++;
 		}
 
@@ -167,7 +167,7 @@ void UpdateOrnament(void)
 void DrawOrnament(void)
 {
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントを描画
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 描画するオーナメント
 
 		if (pOrnament->bUse == false || pOrnament->bDisp == false || g_aOrnamentInfo[pOrnament->nType].bSafe == false)
@@ -192,7 +192,7 @@ void DrawOrnament(void)
 void SettingOrnamentInfo(int nOrnamentType, int nType, float fRadius, float fWeight)
 {
 	for (int nCntInfo = 0; nCntInfo < MAX_ORNAMENT; nCntInfo++)
-	{
+	{ // 未使用の種類情報を探して登録
 		PORNAMENT_INFO pInfo = &g_aOrnamentInfo[nCntInfo];		// 登録先
 
 		if (pInfo->bUse == true)
@@ -233,7 +233,7 @@ void SetOrnament(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nType, float fSpd, float 
 	}
 
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 未使用のオーナメントを探して配置
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 配置先
 
 		if (pOrnament->bUse == true)
@@ -286,11 +286,11 @@ void SetOrnament(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nType, float fSpd, float 
 int CollisionOrnament(LPMESHSPHERE pCollisionSphere)
 {
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントとの当たり判定
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 判定するオーナメント
 
 		if (pOrnament->bUse == true && CollisionSphereToSphere(pCollisionSphere, GetMeshSphere(pOrnament->nIdxCollision)))
-		{
+		{ // 使用中で球が重なっている
 			return nCntOrnament;
 		}
 	}
@@ -305,12 +305,12 @@ int CollisionOrnament(LPMESHSPHERE pCollisionSphere)
 int CollisionOrnament(D3DXVECTOR3 pos)
 {
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントとの当たり判定
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 判定するオーナメント
 
 		if (pOrnament->bUse == true && pOrnament->bReady == true
 			&& CollisionLPSphere(GetMeshSphere(pOrnament->nIdxCollision), pos, ORNAMENT_CATCH_RANGE))
-		{
+		{ // 拾える状態で、範囲内にある
 			return nCntOrnament;
 		}
 	}
@@ -331,7 +331,7 @@ void CollisionTree(LPMESHSPHERE pCollisionSphere, LPD3DXMATRIX pMtxXmasTree, D3D
 	}
 
 	for (int nCntOrnament = 0; nCntOrnament < MAX_ORNAMENT; nCntOrnament++)
-	{
+	{ // 全オーナメントとの当たり判定
 		PORNAMENT pOrnament = &g_aOrnament[nCntOrnament];		// 判定するオーナメント
 		PORNAMENT_INFO pInfo = &g_aOrnamentInfo[pOrnament->nType];	// オーナメントの種類
 
@@ -369,7 +369,7 @@ void CollisionTree(LPMESHSPHERE pCollisionSphere, LPD3DXMATRIX pMtxXmasTree, D3D
 		/*** オーナメント数とスコアの加算 ***/
 		int nIdxOrnamentScore = -1;		// オーナメント数のスコア番号
 		if (GetOrnamentNumIndex(&nIdxOrnamentScore))
-		{
+		{ // ゲーム画面 : オーナメント数の表示を増やす
 			AddScore(1, nIdxOrnamentScore);
 			g_nCounterCatchedOrnament++;
 		}
@@ -459,7 +459,7 @@ void ShotOrnament(int nIdxOrnament, D3DXVECTOR3 vec, float fSpeed)
 PORNAMENT GetOrnament(int nIdxOrnament)
 {
 	if (IsIndexValidOrnament(nIdxOrnament) == false)
-	{
+	{ // 番号が無効
 		return NULL;
 	}
 
@@ -472,7 +472,7 @@ PORNAMENT GetOrnament(int nIdxOrnament)
 PORNAMENT_INFO GetOrnamentInfo(int nIdxOrnamentInfo)
 {
 	if (nIdxOrnamentInfo < 0 || nIdxOrnamentInfo >= g_nCounterOrnamentInfo || g_aOrnamentInfo[nIdxOrnamentInfo].bSafe == false)
-	{
+	{ // 番号が無効 or モデルが読み込めていない
 		return NULL;
 	}
 
@@ -595,7 +595,7 @@ static void UpdateOrnamentFree(PORNAMENT pOrnament, MODE mode)
 		ReflectWall(&pOrnament->pos, &pOrnament->posOld, &pOrnament->move);
 
 		if (CollisionFloor(&pOrnament->pos, &pOrnament->posOld, &pOrnament->move, fRadius))
-		{
+		{ // 床に着いた
 			pOrnament->pos.y += fRadius;
 			pOrnament->move = VECNULL;
 			pOrnament->bReady = true;
@@ -646,7 +646,7 @@ static void UpdateOrnamentFree(PORNAMENT pOrnament, MODE mode)
 		D3DXVECTOR4 rect = TUTORIAL_STAGE_RECT;		// 移動可能範囲
 
 		if (CollisionBoxZ(rect, pOrnament->pos) == false)
-		{
+		{ // 範囲外に出たら端に戻す
 			if (pOrnament->pos.x <= rect.x)			pOrnament->pos.x = rect.x;
 			else if (pOrnament->pos.x >= rect.y)	pOrnament->pos.x = rect.y;
 
@@ -687,7 +687,7 @@ static void DrawOrnamentModel(PORNAMENT pOrnament, LPOBJECTINFO pObj)
 	D3DXMATERIAL *pMat = (D3DXMATERIAL*)pObj->pBuffMat->GetBufferPointer();		// マテリアルデータ
 
 	for (int nCntMat = 0; nCntMat < (int)pObj->dwNumMat; nCntMat++)
-	{
+	{ // 全マテリアルを描画
 		pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
 		pDevice->SetTexture(0, pObj->apTexture[nCntMat]);
 		pObj->pMesh->DrawSubset(nCntMat);
@@ -710,7 +710,7 @@ static void AddTreeScore(const ORNAMENT_INFO *pInfo, bool bTop)
 	}
 
 	switch (pInfo->nOrnamentType)
-	{
+	{ // 種類ごとのスコアを加算
 	case ORNAMENTTYPE_NORMAL:		// 通常
 		AddScore(NORMAL_SCORE, nIdxScore);
 		break;
@@ -738,7 +738,7 @@ static void AddTreeScore(const ORNAMENT_INFO *pInfo, bool bTop)
 static D3DXCOLOR GetOrnamentTypeColor(int nOrnamentType)
 {
 	switch (nOrnamentType)
-	{
+	{ // 種類ごとの色を返す
 	case ORNAMENTTYPE_NORMAL:	return D3DXCOLOR(0.0f, 1.0f, 0.0f, 1.0f);
 	case ORNAMENTTYPE_STAR:		return D3DXCOLOR(1.0f, 1.0f, 0.0f, 1.0f);
 	case ORNAMENTTYPE_TRASH:	return D3DXCOLOR(1.0f, 0.0f, 0.0f, 1.0f);
@@ -802,19 +802,19 @@ static int GetRandomOrnamentType(bool bStarOnly, int nCntStar)
 		bool bStar = (g_aOrnamentInfo[nCntInfo].nOrnamentType == ORNAMENTTYPE_STAR);		// 星か
 
 		if ((bStarOnly && bStar) || (bStarOnly == false && (bStar == false || nCntStar < MAX_STAR)))
-		{
+		{ // 条件に合う種類が見つかった
 			bExist = true;
 			break;
 		}
 	}
 
 	if (bExist == false)
-	{
+	{ // 条件に合う種類が無い
 		return -1;
 	}
 
 	while (1)
-	{
+	{ // 条件に合う種類が出るまで抽選
 		int nType = rand() % g_nCounterOrnamentInfo;		// 候補の種類
 		bool bStar = (g_aOrnamentInfo[nType].nOrnamentType == ORNAMENTTYPE_STAR);		// 星か
 

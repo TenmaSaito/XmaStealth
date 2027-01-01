@@ -110,7 +110,7 @@ HRESULT InitGame(void)
 	}
 
 	if (FAILED(LoadMotion(GAME_MOTION)))
-	{
+	{ // モーションの読み込みに失敗
 		GenerateMessageBox(MB_ICONERROR, "Error (0)", "LoadMotionに失敗しました。");
 		return E_FAIL;
 	}
@@ -190,7 +190,7 @@ void UpdateGame(void)
 	case GAMESTATE_GOODEND:		// クリア
 		g_nCounterStateGame--;
 		if (g_nCounterStateGame <= 0 && GetFade() == FADE_NONE)
-		{
+		{ // 待機が終わった : スコアを確定してクリア画面へ
 			g_nFinallyScore = GetScore(g_nIdxScore);
 			SetFade(MODE_GOODEND, FADE_TYPE_NORMAL);
 			FadeSound(SOUND_LABEL_BGM_GAMECLEAR);
@@ -201,7 +201,7 @@ void UpdateGame(void)
 	case GAMESTATE_BADEND:		// ゲームオーバー
 		g_nCounterStateGame--;
 		if (g_nCounterStateGame <= 0 && GetFade() == FADE_NONE)
-		{
+		{ // 待機が終わった : ゲームオーバー画面へ
 			SetFade(MODE_BADEND, FADE_TYPE_NORMAL);
 			FadeSound(SOUND_LABEL_BGM_GAMEOVER);
 			g_gameState = GAMESTATE_NONE;
@@ -216,7 +216,7 @@ void UpdateGame(void)
 	if (g_gameState == GAMESTATE_NORMAL && GetFade() == FADE_NONE)
 	{
 		if (GetKeyboardTrigger(DIK_P) || GetJoypadTrigger(JOYKEY_START))
-		{
+		{ // ポーズの切り替え入力
 			g_bPause = !g_bPause;
 			ShowCursor(g_bPause);
 		}
@@ -230,7 +230,7 @@ void UpdateGame(void)
 		/*** 1秒ごとに制限時間を減らす ***/
 		g_nCounterGame++;
 		if (g_nCounterGame % GAME_FRAME_PER_SECOND == 0)
-		{
+		{ // 1秒経過ごと
 			AddScore(-1, g_nIdxTimer);
 		}
 
@@ -274,6 +274,8 @@ void DrawGame(void)
 	DrawXmasTree();
 	DrawMeshCylinder();
 	DrawMeshSphere();
+	DrawObjectTranslucent();		// ※ 後ろの物が透けるよう、不透明な物を全て描画した後に行う
+	DrawWallTranslucent();			// ※ 同上 (壁は家具より手前に来やすいので家具の後)
 	DrawMeshRing();
 	DrawEffect();
 
@@ -311,7 +313,7 @@ bool GetEnablePause(void)
 void SetGameState(GAMESTATE state, int nCounter)
 {
 	if (g_gameState == GAMESTATE_NORMAL)
-	{
+	{ // プレイ中のみ受け付ける
 		g_gameState = state;
 		g_nCounterStateGame = nCounter;
 	}
@@ -323,7 +325,7 @@ void SetGameState(GAMESTATE state, int nCounter)
 bool GetOrnamentNumIndex(int *pOrnament)
 {
 	if (pOrnament == NULL || GetMode() != MODE_GAME)
-	{
+	{ // 出力先が無い or ゲーム画面以外
 		return false;
 	}
 
@@ -338,12 +340,12 @@ bool GetOrnamentNumIndex(int *pOrnament)
 bool GetScoreIndex(int *pScore)
 {
 	if (pScore == NULL)
-	{
+	{ // 出力先が無い
 		return false;
 	}
 
 	if (GetMode() != MODE_GAME && GetModeNext() != MODE_RANKING && GetModeNext() != MODE_GOODEND)
-	{
+	{ // 取得できる画面以外
 		return false;
 	}
 
@@ -357,7 +359,7 @@ bool GetScoreIndex(int *pScore)
 bool GetTimerIndex(int *pTimer)
 {
 	if (pTimer == NULL || GetMode() != MODE_GAME)
-	{
+	{ // 出力先が無い or ゲーム画面以外
 		return false;
 	}
 

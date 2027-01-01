@@ -96,7 +96,7 @@ void InitTutorial(void)
 	}
 
 	if (FAILED(LoadMotion(TUTORIAL_MOTION)))
-	{
+	{ // モーションの読み込みに失敗
 		GenerateMessageBox(MB_ICONERROR, "Error (0)", "LoadMotionに失敗しました。");
 		return;
 	}
@@ -183,7 +183,7 @@ void UpdateTutorial(void)
 		g_skipPolygon.fSpd *= -1;
 	}
 	else
-	{
+	{ // 反転するフレーム以外は移動
 		g_skipPolygon.pos.x += g_skipPolygon.fSpd;
 		SetPosition2DPolygon(g_skipPolygon.nIdx2DPolygon, g_skipPolygon.pos);
 	}
@@ -207,6 +207,7 @@ void DrawTutorial(void)
 	DrawMeshSphere();
 	DrawMeshRing();
 	DrawOrnament();
+	DrawObjectTranslucent();		// ※ 後ろの物が透けるよう、不透明な物を全て描画した後に行う
 	DrawBillBoard();
 	DrawShadow();
 	DrawEffect();

@@ -82,7 +82,7 @@ void InitField(void)
 	g_pVtxBuffField->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntField = 0; nCntField < MAX_FIELD; nCntField++, pVtx += 4)
-	{
+	{ // 全床の頂点を設定
 		float fHalfWidth = g_aField[nCntField].fWidth * 0.5f;		// 横幅の半分
 		float fHalfDepth = g_aField[nCntField].fDepth * 0.5f;		// 奥行の半分
 
@@ -92,7 +92,7 @@ void InitField(void)
 		pVtx[3].pos = D3DXVECTOR3(fHalfWidth, 0.0f, -fHalfDepth);		// 右手前
 
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4頂点の共通項目を設定
 			pVtx[nCntVtx].nor = D3DXVECTOR3(0.0f, 1.0f, 0.0f);		// 法線(上向き)
 			pVtx[nCntVtx].col = D3DXCOLOR_NULL;
 		}
@@ -125,7 +125,7 @@ void UpdateField(void)
 	g_pVtxBuffField->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntField = 0; nCntField < MAX_FIELD; nCntField++, pVtx += 4)
-	{
+	{ // 全床の頂点を更新
 		Field *pField = &g_aField[nCntField];		// 更新する床
 
 		if (pField->bUse == false)
@@ -159,7 +159,7 @@ void DrawField(void)
 	DWORD dwCullDef = 0;							// 描画前のカリングタイプ
 
 	for (int nCntField = 0; nCntField < MAX_FIELD; nCntField++)
-	{
+	{ // 全床を描画
 		Field *pField = &g_aField[nCntField];		// 描画する床
 
 		if (pField->bUse == false)
@@ -204,7 +204,7 @@ void SetField(D3DXVECTOR3 pos, D3DXVECTOR3 move, D3DXVECTOR3 rot, float fWidth, 
 	VERTEX_3D *pVtx = NULL;		// 頂点情報へのポインタ
 
 	for (int nCntField = 0; nCntField < MAX_FIELD; nCntField++)
-	{
+	{ // 未使用の床を探して設置
 		Field *pField = &g_aField[nCntField];		// 設置先の床
 
 		if (pField->bUse == true)
@@ -257,7 +257,7 @@ bool CollisionFloor(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove,
 	bool bLand = false;		// 着地したか
 
 	for (int nCntField = 0; nCntField < MAX_FIELD; nCntField++)
-	{
+	{ // 全床との当たり判定
 		Field *pField = &g_aField[nCntField];		// 判定する床
 
 		if (pField->bUse == false)
@@ -266,7 +266,7 @@ bool CollisionFloor(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove,
 		}
 
 		/*** 床の範囲 (x:左端 y:右端 z:手前端 w:奥端) ***/
-		D3DXVECTOR4 rect;
+		D3DXVECTOR4 rect;		// 床の範囲 (x:左 y:右 z:手前 w:奥)
 		rect.x = pField->pos.x - (pField->fWidth * 0.5f);
 		rect.y = pField->pos.x + (pField->fWidth * 0.5f);
 		rect.z = pField->pos.z - (pField->fDepth * 0.5f);

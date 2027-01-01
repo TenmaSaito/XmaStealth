@@ -74,7 +74,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hInstancePrev, _
 	DWORD dwExecLastTime;						// 最後に処理した時刻
 	DWORD dwFrameCount;							// フレームカウント
 	DWORD dwFPSLastTime;						// 最後にFPSを計測した時刻
-	RECT rect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+	RECT rect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };		// クライアント領域の矩形
 
 	WNDCLASSEX wcex =
 	{
@@ -114,7 +114,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hInstancePrev, _
 		NULL);									// ウィンドウ作成データ
 
 	if(hWnd == NULL)
-	{
+	{ // ウィンドウの生成に失敗
 		MessageBox(hWnd, "ウィンドウハンドルが確保されていません!", "警告！", MB_ICONWARNING);
 		return -1;
 	}
@@ -151,7 +151,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hInstancePrev, _
 				break;
 			}
 			else
-			{
+			{ // WM_QUIT以外 : メッセージを処理
 				// メッセージの設定
 				TranslateMessage(&msg);					// 仮想キーメッセージを文字メッセージへ変換
 
@@ -202,7 +202,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hInstancePrev, _
 static LRESULT CALLBACK WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	switch (uMsg)
-	{
+	{ // メッセージごとの処理
 	case WM_DESTROY:		// ウィンドウ破棄のメッセージ
 		// WM_QUITメッセージを送る
 		PostQuitMessage(0);
@@ -249,7 +249,7 @@ static HRESULT Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// Direct3Dオブジェクトの作成
 	g_pD3D = Direct3DCreate9(D3D_SDK_VERSION);
 	if (g_pD3D == NULL)
-	{
+	{ // Direct3Dオブジェクトの生成に失敗
 		MessageBox(hWnd, "Direct3Dオブジェクトの作成に失敗しました。", "Error (-1)", MB_ICONERROR);
 		return E_FAIL;
 	}
@@ -290,14 +290,14 @@ static HRESULT Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			D3DCREATE_SOFTWARE_VERTEXPROCESSING,
 			&d3dpp,
 			&g_pD3DDevice)))
-		{
+		{ // ソフトウェア頂点処理でも失敗 : REF デバイスで再試行
 			if (FAILED(g_pD3D->CreateDevice(D3DADAPTER_DEFAULT,
 				D3DDEVTYPE_REF,
 				hWnd,
 				D3DCREATE_SOFTWARE_VERTEXPROCESSING,
 				&d3dpp,
 				&g_pD3DDevice)))
-			{
+			{ // すべての設定でデバイスの生成に失敗
 				MessageBox(hWnd, "Direct3Dデバイスの作成に失敗しました。", "Error (-1)", MB_ICONERROR);
 				return E_FAIL;
 			}
@@ -491,7 +491,7 @@ static void Update(void)
 //==================================================================================
 static void Draw(void)
 {
-	HRESULT hr;
+	HRESULT hr;		// バックバッファ入れ替えの結果
 
 	// 画面クリア(バックバッファとZバッファのクリア)
 	g_pD3DDevice->Clear(0, NULL,
@@ -549,8 +549,8 @@ static void Draw(void)
    	hr = g_pD3DDevice->Present(NULL, NULL, NULL, NULL);
 #ifdef _DEBUG
 	if (FAILED(hr))
-	{
-		LPVOID* errorString;
+	{ // エラー内容を表示 (デバッグ時のみ)
+		LPVOID* errorString;		// システムのエラーメッセージ
 
 		FormatMessage(
 			FORMAT_MESSAGE_ALLOCATE_BUFFER					// テキストのメモリ割り当てを要求する
@@ -640,7 +640,7 @@ void SetMode(MODE mode)
 	// ゲーム画面
 	case MODE_GAME:
 		if (FAILED(InitGame()))
-		{
+		{ // ゲーム画面の初期化に失敗
 			DestroyWindow(g_hWnd);
 		}
 
@@ -697,11 +697,11 @@ MODE GetModeNext(void)
 HWND GetHandleWindow(void)
 {
 	if (g_hWnd != NULL)
-	{
+	{ // ウィンドウハンドルを取得済み
 		return g_hWnd;
 	}
 	else
-	{
+	{ // ウィンドウハンドルが未取得
 		MessageBox(g_hWnd, "ウィンドウハンドルが確保されていません!", "警告！", MB_ICONWARNING);
 		return NULL;
 	}
@@ -713,9 +713,9 @@ HWND GetHandleWindow(void)
 static void ToggleFullscreen(HWND hWnd)
 {
 	// 現在のウィンドウスタイルを取得
-	DWORD dwStyle = GetWindowLong(hWnd, GWL_STYLE);
+	DWORD dwStyle = GetWindowLong(hWnd, GWL_STYLE);		// 現在のウィンドウスタイル
 	if (g_isFullscreen)
-	{
+	{ // フルスクリーン → ウィンドウ
 		// ウィンドウモードに切り替え
 		SetWindowLong(hWnd, GWL_STYLE, dwStyle | WS_OVERLAPPEDWINDOW);
 		SetWindowPos(hWnd, HWND_TOP, g_windowRect.left, g_windowRect.top,
@@ -724,7 +724,7 @@ static void ToggleFullscreen(HWND hWnd)
 		ShowWindow(hWnd, SW_NORMAL);
 	}
 	else
-	{
+	{ // ウィンドウ → フルスクリーン
 		// フルスクリーンモードに切り替え
 		GetWindowRect(hWnd, &g_windowRect);
 		SetWindowLong(hWnd, GWL_STYLE, dwStyle & ~WS_OVERLAPPEDWINDOW);

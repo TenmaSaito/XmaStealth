@@ -73,9 +73,9 @@ void InitEffect(void)
 	g_pVtxBuffEffect->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntEffect = 0; nCntEffect < MAX_EFFECT; nCntEffect++, pVtx += 4)
-	{
+	{ // 全エフェクトの頂点を初期化
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4頂点の初期値を設定
 			pVtx[nCntVtx].pos = D3DXVECTOR3_NULL;
 			pVtx[nCntVtx].nor = D3DXVECTOR3(0.0f, 0.0f, -1.0f);		// 法線(手前向き)
 			pVtx[nCntVtx].col = D3DXCOLOR_NULL;
@@ -105,7 +105,7 @@ void UninitEffect(void)
 void UpdateEffect(void)
 {
 	for (int nCntEffect = 0; nCntEffect < MAX_EFFECT; nCntEffect++)
-	{
+	{ // 全エフェクトを更新
 		Effect *pEffect = &g_aEffect[nCntEffect];		// 更新するエフェクト
 
 		if (pEffect->bUse == false)
@@ -157,7 +157,7 @@ void DrawEffect(void)
 	pDevice->SetTexture(0, GetTexture(g_nIndexTextureEffect));
 
 	for (int nCntEffect = 0; nCntEffect < MAX_EFFECT; nCntEffect++)
-	{
+	{ // 全エフェクトを描画
 		Effect *pEffect = &g_aEffect[nCntEffect];		// 描画するエフェクト
 
 		if (pEffect->bUse == false)
@@ -205,11 +205,11 @@ void DrawEffect(void)
 void SetEffect(D3DXVECTOR3 pos, D3DXVECTOR3 rot, float fSpd, float fWidth, float fHeight, int nLife)
 {
 	if (nLife == -1)
-	{
+	{ // 寿命の指定なし : 白色・既定の寿命
 		SetEffectEx(pos, rot, D3DXCOLOR_NULL, fSpd, fWidth, fHeight, EFFECT_LIFE);
 	}
 	else
-	{
+	{ // 寿命の指定あり : 緑色・指定の寿命
 		SetEffectEx(pos, rot, EFFECT_LIFE_COLOR, fSpd, fWidth, fHeight, nLife);
 	}
 }
@@ -223,7 +223,7 @@ void SetEffectEx(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXCOLOR col, float fSpd, fl
 	VERTEX_3D *pVtx = NULL;		// 頂点情報へのポインタ
 
 	for (int nCntEffect = 0; nCntEffect < MAX_EFFECT; nCntEffect++)
-	{
+	{ // 未使用のエフェクトを探して発生
 		Effect *pEffect = &g_aEffect[nCntEffect];		// 発生させるエフェクト
 
 		if (pEffect->bUse == true)
@@ -252,7 +252,7 @@ void SetEffectEx(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXCOLOR col, float fSpd, fl
 		pVtx[3].pos = D3DXVECTOR3(fWidth, -fHeight, 0.0f);
 
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4頂点に色を反映
 			pVtx[nCntVtx].col = col;
 		}
 

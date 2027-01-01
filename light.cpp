@@ -46,7 +46,7 @@ void InitLight(void)
 	ZeroMemory(&g_aLight[0], sizeof g_aLight);
 
 	for (int nCntLight = 0; nCntLight < LIGHT_NUM; nCntLight++)
-	{
+	{ // 全ライトを設定
 		D3DXVECTOR3 vecDir = aDirection[nCntLight];		// ライトの方向ベクトル
 
 		/*** 種類・拡散光・方向を設定 ***/

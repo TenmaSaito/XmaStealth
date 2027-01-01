@@ -88,4 +88,8 @@ void SetPlayerSetting(float fMove, float fJump);
 void SetPlayerPartsIndices(int nIdxHead, int nIdxHand);
 void SetPlayer(D3DXVECTOR3 pos, D3DXVECTOR3 rot, const char *pMotionName);
 Player *GetPlayer(void);
+
+// --- プレイヤーを隠す物(家具・壁)の半透明化で使う共通処理 ---
+bool GetCameraToPlayerRay(D3DXVECTOR3 *pPosStart, D3DXVECTOR3 *pVecRay, float *pLength);
+float UpdateOccludeAlpha(float fAlpha, bool bOcclude);
 #endif

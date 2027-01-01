@@ -117,7 +117,7 @@ void UpdatePressEnter(void)
 	{ // フェードイン
 		g_pressEnter.col.a += FADEIN_SPEED;
 		if (g_pressEnter.col.a >= 1.0f)
-		{
+		{ // 完全に表示された
 			g_pressEnter.col.a = 1.0f;
 			g_bEndPressEnter = true;
 		}
@@ -126,7 +126,7 @@ void UpdatePressEnter(void)
 	/*** 一定間隔でコマを進める ***/
 	g_pressEnter.nCounterAnim++;
 	if (g_pressEnter.nCounterAnim % ANIM_COUNT == 0)
-	{
+	{ // 一定間隔ごとにパターンを進める
 		g_pressEnter.nPatternAnim++;
 	}
 

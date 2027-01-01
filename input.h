@@ -40,8 +40,8 @@ typedef enum
 	JOYKEY_RIGHT_THUMB,		// Rスティック押し込み
 	JOYKEY_LEFT_SHOULDER,	// L
 	JOYKEY_RIGHT_SHOULDER,	// R
-	JOYKEY_NONE_STATE_1,
-	JOYKEY_NONE_STATE_2,
+	JOYKEY_NONE_STATE_1,		// XInput の未使用ビット (ボタンとビット位置を揃えるための枠)
+	JOYKEY_NONE_STATE_2,		// XInput の未使用ビット (ボタンとビット位置を揃えるための枠)
 	JOYKEY_A,				// A
 	JOYKEY_B,				// B
 	JOYKEY_X,				// X

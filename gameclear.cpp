@@ -59,7 +59,7 @@ void InitGameClear(void)
 	InitScore();
 
 	if (FAILED(InitScript(GAMECLEAR_SCRIPT)))
-	{
+	{ // スクリプトの読み込みに失敗
 		GenerateMessageBox(MB_ICONERROR, "Failed", "スクリプト読み込みに失敗しました。");
 		return;
 	}

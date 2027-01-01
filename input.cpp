@@ -59,7 +59,7 @@ static LONG g_alMouseMoveCurrent[MOUSESLOPE_MAX];		// 現在のマウスホイールの回転
 static HWND g_InputhWnd = NULL;						// 座標変換に使用するウィンドウのハンドル
 
 //==================================================================================
-//キーボードの初期化処理
+// --- キーボードの初期化処理 ---
 //==================================================================================
 HRESULT InitKeyboard(HINSTANCE hInstance, HWND hWnd)
 {
@@ -108,7 +108,7 @@ HRESULT InitKeyboard(HINSTANCE hInstance, HWND hWnd)
 }
 
 //==================================================================================
-//キーボードの終了処理
+// --- キーボードの終了処理 ---
 //==================================================================================
 void UninitKeyboard(void)
 {
@@ -129,34 +129,34 @@ void UninitKeyboard(void)
 }
 
 //==================================================================================
-//キーボードの更新処理
+// --- キーボードの更新処理 ---
 //==================================================================================
 void UpdateKeyboard(void)
 {
 	BYTE aKeyState[NUM_KEY_MAX];			// キーボードの入力情報
-	int nCntKey;
+	int nCntKey;		// キーの番号
 	g_bUseKeyAny = false;
 
 	// 入力デバイスからデータを取得
 	if (SUCCEEDED(g_pDevKeyboard->GetDeviceState(sizeof(aKeyState), &aKeyState[0])))
 	{
 		for (nCntKey = 0; nCntKey < NUM_KEY_MAX; nCntKey++)
-		{
+		{ // 全キーの状態を更新
 			g_aKeyStateRelease[nCntKey] = (g_aKeyState[nCntKey] & (g_aKeyState[nCntKey] ^ aKeyState[nCntKey]));			// キーボードのリリース情報を保存
 			g_aKeyStateTrigger[nCntKey] = ((aKeyState[nCntKey] ^ g_aKeyState[nCntKey]) & aKeyState[nCntKey]);			// キーボードのトリガー情報を保存
 			if (g_aKeyState[nCntKey] != aKeyState[nCntKey])
-			{
+			{ // 押下状態が変わったらリピートをリセット
 				g_nCounterRepeat[nCntKey] = 0;
 			}
 			g_aKeyState[nCntKey] = aKeyState[nCntKey];																	// キーボードのプレス情報を保存
 			if (g_aKeyState[nCntKey] & 0x80)
-			{
+			{ // いずれかのキーが押されている
 				g_bUseKeyAny = true;
 			}
 		}
 	}
 	else
-	{
+	{ // 取得に失敗 (ウィンドウが非アクティブ等)
 		g_pDevKeyboard->Acquire();			// キーボードへのアクセス権を取得
 	}
 }
@@ -166,7 +166,7 @@ void UpdateKeyboard(void)
 //==================================================================================
 bool GetKeyboardPress(int nKey)
 {
-	// 3項演算子
+// 0x80 (最上位ビット) が立っていれば押されている
 	return (g_aKeyState[nKey] & 0x80) ? true : false;
 }
 
@@ -193,17 +193,17 @@ bool GetKeyboardRepeat(int nKey, int nCounterRepeat)
 {
 	g_nCounterRepeat[nKey]++;
 	if (g_nCounterRepeat[nKey] < 30)
-	{
+	{ // 押し始めの待機中はトリガーのみ受け付ける
 		return (g_aKeyStateTrigger[nKey] & 0x80) ? true : false;
 	}
 	else
-	{
+	{ // 待機が終わったらリピート判定へ
 		if (g_nCounterRepeat[nKey] % nCounterRepeat == 0)
-		{
+		{ // リピート間隔ごとに押下状態を返す
 			return (g_aKeyState[nKey] & 0x80) ? true : false;
 		}
 		else
-		{
+		{ // リピート間隔の途中
 			return false;
 		}
 	}
@@ -223,23 +223,23 @@ bool GetKeyboardAny(void)
 bool GetKeyboardWASD(void)
 {
 	if ((g_aKeyState[DIK_W] & 0x80))
-	{
+	{ // Wキー
 		return true;
 	}
 	else if ((g_aKeyState[DIK_A] & 0x80))
-	{
+	{ // Aキー
 		return true;
 	}
 	else if ((g_aKeyState[DIK_S] & 0x80))
-	{
+	{ // Sキー
 		return true;
 	}
 	else if ((g_aKeyState[DIK_D] & 0x80))
-	{
+	{ // Dキー
 		return true;
 	}
 	else
-	{
+	{ // どれも押されていない
 		return false;
 	}
 }
@@ -250,15 +250,15 @@ bool GetKeyboardWASD(void)
 int GetKeyboardPressNumber(void)
 {
 	for (int nCntKey = DIK_1; nCntKey < DIK_MINUS; nCntKey++)
-	{
+	{ // 数字キーを順に確認 (DIK_1 ～ DIK_0)
 		if (g_aKeyState[nCntKey] & 0x80)
-		{
+		{ // 押されている数字キーが見つかった
 			if (nCntKey != DIK_0)
-			{
+			{ // DIK_1 ～ DIK_9 : キーコード - 1 が数字になる
 				return nCntKey - 1;
 			}
 			else
-			{
+			{ // DIK_0 : 数字の0を返す
 				return 0x00;
 			}
 		}
@@ -268,27 +268,27 @@ int GetKeyboardPressNumber(void)
 }
 
 //==================================================================================
-// --- キーボードの基本数字情報(0～9)を取得 ---
+// --- WASDキーそれぞれの押下情報を取得 ---
 //==================================================================================
 bool GetKeyboardPressMove(bool *pW, bool *pS, bool *pA, bool *pD)
 {
 	if (pW)
-	{
+	{ // Wキーの出力先あり
 		*pW = (g_aKeyState[DIK_W] & 0x80) ? true : false;
 	}
 
 	if (pS)
-	{
+	{ // Sキーの出力先あり
 		*pS = (g_aKeyState[DIK_S] & 0x80) ? true : false;
 	}
 
 	if (pA)
-	{
+	{ // Aキーの出力先あり
 		*pA = (g_aKeyState[DIK_A] & 0x80) ? true : false;
 	}
 
 	if (pD)
-	{
+	{ // Dキーの出力先あり
 		*pD = (g_aKeyState[DIK_D] & 0x80) ? true : false;
 	}
 
@@ -296,7 +296,7 @@ bool GetKeyboardPressMove(bool *pW, bool *pS, bool *pA, bool *pD)
 		&& *pS == false
 		&& *pA == false
 		&& *pD == false)
-	{
+	{ // WASD のどれも押されていない
 		return false;
 	}
 
@@ -342,25 +342,25 @@ void UpdateJoypad(void)
 	if (XInputGetState(0, &joykeyState) == ERROR_SUCCESS)
 	{
 		if (g_joykeyState.Gamepad.sThumbLX <= 100.0f && g_joykeyState.Gamepad.sThumbLX >= -100.0f)
-		{
+		{ // ほぼ中立ならスロー入力のカウントをリセット
 			g_nCounterJoyThumb[JOYTHUMB_LX_UP] = 0;
 			g_nCounterJoyThumb[JOYTHUMB_LX_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbLY <= 100.0f && g_joykeyState.Gamepad.sThumbLY >= -100.0f)
-		{
+		{ // ほぼ中立ならスロー入力のカウントをリセット
 			g_nCounterJoyThumb[JOYTHUMB_LY_UP] = 0;
 			g_nCounterJoyThumb[JOYTHUMB_LY_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbRX <= 100.0f && g_joykeyState.Gamepad.sThumbRX >= -100.0f)
-		{
+		{ // ほぼ中立ならスロー入力のカウントをリセット
 			g_nCounterJoyThumb[JOYTHUMB_RX_UP] = 0;
 			g_nCounterJoyThumb[JOYTHUMB_RX_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbRY <= 100.0f && g_joykeyState.Gamepad.sThumbRY >= -100.0f)
-		{
+		{ // ほぼ中立ならスロー入力のカウントをリセット
 			g_nCounterJoyThumb[JOYTHUMB_RY_UP] = 0;
 			g_nCounterJoyThumb[JOYTHUMB_RY_DOWN] = 0;
 		}
@@ -368,75 +368,75 @@ void UpdateJoypad(void)
 		g_joykeyStateTrigger.Gamepad.wButtons = ((joykeyState.Gamepad.wButtons ^ g_joykeyState.Gamepad.wButtons) & joykeyState.Gamepad.wButtons);
 		g_joykeyStateRelease.Gamepad.wButtons = (g_joykeyState.Gamepad.wButtons & (g_joykeyState.Gamepad.wButtons ^ joykeyState.Gamepad.wButtons));
 		if (joykeyState.Gamepad.bLeftTrigger > 0 && g_joykeyState.Gamepad.bLeftTrigger == 0)
-		{
+		{ // 押した瞬間 : トリガー情報を立てる
 			g_joykeyStateTrigger.Gamepad.bLeftTrigger = 254;
 		}
 		else if (joykeyState.Gamepad.bLeftTrigger > 0 && g_joykeyState.Gamepad.bLeftTrigger > 0)
-		{
+		{ // 押し続けている : トリガー情報を下げる
 			g_joykeyStateTrigger.Gamepad.bLeftTrigger = 0;
 		}
 		else if (joykeyState.Gamepad.bLeftTrigger == 0 && g_joykeyState.Gamepad.bLeftTrigger > 0)
-		{
+		{ // 離した瞬間 : リリース情報を立てる
 			g_joykeyStateRelease.Gamepad.bLeftTrigger = 254;
 		}
 
 		if (joykeyState.Gamepad.bRightTrigger > 0 && g_joykeyState.Gamepad.bRightTrigger == 0)
-		{
+		{ // 押した瞬間 : トリガー情報を立てる
 			g_joykeyStateTrigger.Gamepad.bRightTrigger = 254;
 		}
 		else if (joykeyState.Gamepad.bRightTrigger > 0 && g_joykeyState.Gamepad.bRightTrigger > 0)
-		{
+		{ // 押し続けている : トリガー情報を下げる
 			g_joykeyStateTrigger.Gamepad.bRightTrigger = 0;
 		}
 		else if (joykeyState.Gamepad.bRightTrigger == 0 && g_joykeyState.Gamepad.bRightTrigger > 0)
-		{
+		{ // 離した瞬間 : リリース情報を立てる
 			g_joykeyStateRelease.Gamepad.bRightTrigger = 254;
 		}
 
 		g_joykeyState = joykeyState;	// プレス情報を保存
 
 		for (int nCntJoykey = 0; nCntJoykey < JOYKEY_MAX; nCntJoykey++)
-		{
+		{ // 全ボタンのリピートと押下状態を更新
 			if ((g_joykeyState.Gamepad.wButtons & (0x01 << nCntJoykey)) == false)
-			{
+			{ // 押されていない : リピートをリセット
 				g_nCounterRepeatJoypad[nCntJoykey] = 0;
 			}
 			else
-			{
+			{ // 押されている
 				g_bUseJoykeyAny = true;
 			}
 		}
 
 
 		if (g_joykeyState.Gamepad.sThumbLX >= DOWN_DEADZONE && g_joykeyState.Gamepad.sThumbLX <= UP_DEADZONE)
-		{
+		{ // デッドゾーン内ならリピートのカウントをリセット
 			g_nCounterJoyThumbRepeat[JOYTHUMB_LX_UP] = 0;
 			g_nCounterJoyThumbRepeat[JOYTHUMB_LX_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbLY >= DOWN_DEADZONE && g_joykeyState.Gamepad.sThumbLY <= UP_DEADZONE)
-		{
+		{ // デッドゾーン内ならリピートのカウントをリセット
 			g_nCounterJoyThumbRepeat[JOYTHUMB_LY_UP] = 0;
 			g_nCounterJoyThumbRepeat[JOYTHUMB_LY_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbRX >= DOWN_DEADZONE && g_joykeyState.Gamepad.sThumbRX <= UP_DEADZONE)
-		{
+		{ // デッドゾーン内ならリピートのカウントをリセット
 			g_nCounterJoyThumbRepeat[JOYTHUMB_RX_UP] = 0;
 			g_nCounterJoyThumbRepeat[JOYTHUMB_RX_DOWN] = 0;
 		}
 
 		if (g_joykeyState.Gamepad.sThumbRY >= DOWN_DEADZONE && g_joykeyState.Gamepad.sThumbRY <= UP_DEADZONE)
-		{
+		{ // デッドゾーン内ならリピートのカウントをリセット
 			g_nCounterJoyThumbRepeat[JOYTHUMB_RY_UP] = 0;
 			g_nCounterJoyThumbRepeat[JOYTHUMB_RY_DOWN] = 0;
 		}
 
 		if (g_nCounterVibretion > 0)
-		{
+		{ // 振動中
 			g_nCounterVibretion--;
 			if (g_nCounterVibretion <= 0)
-			{
+			{ // 振動時間が終わったのでモーターを止める
 				g_nCounterVibretion = 0;
 				g_joyVibration.wLeftMotorSpeed = 0;
 				g_joyVibration.wRightMotorSpeed = 0;
@@ -458,13 +458,13 @@ void UpdateJoypad(void)
 bool GetJoypadPress(JOYKEY Key)
 {
 	if (Key <= JOYKEY_Y)
-	{
+	{ // wButtons のビットで判定できるボタン
 		return (g_joykeyState.Gamepad.wButtons & (0x01 << Key)) ? true : false;
 	}
 	else
-	{
+	{ // LT / RT はアナログ値のため個別に判定
 		switch (Key)
-		{
+		{ // 左右のトリガーで分岐
 		case JOYKEY_LEFTTRIGGER:
 
 			return (g_joykeyState.Gamepad.bLeftTrigger > 0.0f) ? true : false;
@@ -492,13 +492,13 @@ bool GetJoypadPress(JOYKEY Key)
 bool GetJoypadTrigger(JOYKEY Key)
 {
 	if (Key <= JOYKEY_Y)
-	{
+	{ // wButtons のビットで判定できるボタン
 		return (g_joykeyStateTrigger.Gamepad.wButtons & (0x01 << Key)) ? true : false;
 	}
 	else
-	{
+	{ // LT / RT はアナログ値のため個別に判定
 		switch (Key)
-		{
+		{ // 左右のトリガーで分岐
 		case JOYKEY_LEFTTRIGGER:
 
 			return (g_joykeyStateTrigger.Gamepad.bLeftTrigger > 0.0f) ? true : false;
@@ -535,17 +535,17 @@ bool GetJoypadRepeat(JOYKEY Key, int nCounterRepeat)
 {
 	g_nCounterRepeatJoypad[Key]++;
 	if (g_nCounterRepeatJoypad[Key] <= 30)
-	{
+	{ // 押し始めの待機中はトリガーのみ受け付ける
 		return (g_joykeyStateTrigger.Gamepad.wButtons & (0x01 << Key)) ? true : false;
 	}
 	else
-	{
+	{ // 待機が終わったらリピート判定へ
 		if (g_nCounterRepeatJoypad[Key] % nCounterRepeat == 0)
-		{
+		{ // リピート間隔ごとに押下状態を返す
 			return (g_joykeyState.Gamepad.wButtons & (0x01 << Key)) ? true : false;
 		}
 		else
-		{
+		{ // リピート間隔の途中
 			return false;
 		}
 	}
@@ -565,23 +565,23 @@ bool GetJoypadAny(void)
 bool GetJoypadWASD(void)
 {
 	if (g_joykeyState.Gamepad.wButtons & (0x01 << JOYKEY_UP))
-	{
+	{ // 十字キー上
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.wButtons & (0x01 << JOYKEY_DOWN))
-	{
+	{ // 十字キー下
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.wButtons & (0x01 << JOYKEY_LEFT))
-	{
+	{ // 十字キー左
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.wButtons & (0x01 << JOYKEY_RIGHT))
-	{
+	{ // 十字キー右
 		return true;
 	}
 	else
-	{
+	{ // どれも押されていない
 		return false;
 	}
 }
@@ -640,50 +640,50 @@ bool GetJoyThumbRYState(void)
 bool GetJoyThumbValue(int* pValueH, int* pValueV, int nThumb)
 {
 	if ((pValueH))
-	{
+	{ // 横方向の出力先あり
 		if (nThumb == JOYTHUMB_LEFT)
-		{
+		{ // 左スティック
 			*pValueH = g_joykeyState.Gamepad.sThumbLX;
 		}
 		else if(nThumb == JOYTHUMB_RIGHT)
-		{
+		{ // 右スティック
 			*pValueH = g_joykeyState.Gamepad.sThumbRX;
 		}
 	}
 
 	if ((pValueV))
-	{
+	{ // 縦方向の出力先あり
 		if (nThumb == JOYTHUMB_LEFT)
-		{
+		{ // 左スティック
 			*pValueV = g_joykeyState.Gamepad.sThumbLY;
 		}
 		else if (nThumb == JOYTHUMB_RIGHT)
-		{
+		{ // 右スティック
 			*pValueV = g_joykeyState.Gamepad.sThumbRY;
 		}
 	}
 
 	if (nThumb == JOYTHUMB_LEFT)
-	{
+	{ // 左スティックの傾きを判定
 		if (g_joykeyState.Gamepad.sThumbLX <= -500 || g_joykeyState.Gamepad.sThumbLX >= 500
 			|| g_joykeyState.Gamepad.sThumbLY <= -500 || g_joykeyState.Gamepad.sThumbLY >= 500)
-		{
+		{ // 一定以上傾いている
 			return true;
 		}
 		else
-		{
+		{ // 傾いていない
 			return false;
 		}
 	}
 	else if (nThumb == JOYTHUMB_RIGHT)
-	{
+	{ // 右スティックの傾きを判定
 		if (g_joykeyState.Gamepad.sThumbRX <= -500 || g_joykeyState.Gamepad.sThumbRX >= 500
 			|| g_joykeyState.Gamepad.sThumbRY <= -500 || g_joykeyState.Gamepad.sThumbRY >= 500)
-		{
+		{ // 一定以上傾いている
 			return true;
 		}
 		else
-		{
+		{ // 傾いていない
 			return false;
 		}
 	}
@@ -692,12 +692,12 @@ bool GetJoyThumbValue(int* pValueH, int* pValueV, int nThumb)
 }
 
 //==================================================================================
-// --- ジョイパッドのスティックの値 ---
+// --- ジョイパッドのスティックの傾き量を軸ごとに取得 ---
 //==================================================================================
 float GetJoyThumbPow(int nThumb)
 {
 	switch (nThumb)
-	{
+	{ // 指定された軸の値を返す
 	case (JOYTHUMB_LEFT + JOYTHUMB_X):
 
 		return g_joykeyState.Gamepad.sThumbLX;
@@ -738,15 +738,15 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	g_nCounterJoyThumb[Thumb]++;
 
 	switch (Thumb)
-	{
+	{ // 方向ごとに判定
 	case JOYTHUMB_LX_UP:
 		if (g_joykeyState.Gamepad.sThumbLX > 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 右へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -755,11 +755,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_LX_DOWN:
 		if (g_joykeyState.Gamepad.sThumbLX < 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 左へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -768,11 +768,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_LY_UP:
 		if (g_joykeyState.Gamepad.sThumbLY > 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 上へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -781,11 +781,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_LY_DOWN:
 		if (g_joykeyState.Gamepad.sThumbLY < 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 下へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -794,11 +794,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_RX_UP:
 		if (g_joykeyState.Gamepad.sThumbRX > 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 右へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -807,11 +807,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_RX_DOWN:
 		if (g_joykeyState.Gamepad.sThumbRX < 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 左へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -820,11 +820,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_RY_UP:
 		if (g_joykeyState.Gamepad.sThumbRY > 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 上へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -833,11 +833,11 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 	case JOYTHUMB_RY_DOWN:
 		if (g_joykeyState.Gamepad.sThumbRY < 0
 			&& (g_nCounterJoyThumb[Thumb] % THUMB_SLOW) == 0)
-		{
+		{ // 下へ倒していて、スロー間隔に達した
 			return true;
 		}
 		else
-		{
+		{ // 倒していない or 間隔の途中
 			return false;
 		}
 
@@ -857,23 +857,23 @@ bool GetJoyThumbSlow(JOYTHUMB Thumb)
 bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 {
 	switch (Thumb)
-	{
+	{ // 方向ごとにリピート判定
 	case JOYTHUMB_LX_UP:
 		if (g_joykeyState.Gamepad.sThumbLX > UP_DEADZONE)
-		{
+		{ // 左スティックを右へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -883,20 +883,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_LX_DOWN:
 		if (g_joykeyState.Gamepad.sThumbLX < DOWN_DEADZONE)
-		{
+		{ // 左スティックを左へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -906,20 +906,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_LY_UP:
 		if (g_joykeyState.Gamepad.sThumbLY > UP_DEADZONE)
-		{
+		{ // 左スティックを上へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -929,20 +929,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_LY_DOWN:
 		if (g_joykeyState.Gamepad.sThumbLY < DOWN_DEADZONE)
-		{
+		{ // 左スティックを下へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -952,20 +952,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_RX_UP:
 		if (g_joykeyState.Gamepad.sThumbRX > UP_DEADZONE)
-		{
+		{ // 右スティックを右へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -975,20 +975,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_RX_DOWN:
 		if (g_joykeyState.Gamepad.sThumbRX < DOWN_DEADZONE)
-		{
+		{ // 右スティックを左へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -998,20 +998,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_RY_UP:
 		if (g_joykeyState.Gamepad.sThumbRY > UP_DEADZONE)
-		{
+		{ // 右スティックを上へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -1021,20 +1021,20 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 
 	case JOYTHUMB_RY_DOWN:
 		if (g_joykeyState.Gamepad.sThumbRY < DOWN_DEADZONE)
-		{
+		{ // 右スティックを下へ倒している
 			g_nCounterJoyThumbRepeat[Thumb]++;
 			if (g_nCounterJoyThumbRepeat[Thumb] == 1)
-			{
+			{ // 倒した瞬間は入力あり
 				return true;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > 1 && g_nCounterJoyThumbRepeat[Thumb] <= REPEAT_TIME)
-			{
+			{ // リピート開始までの待機中は入力なし
 				return false;
 			}
 			else if (g_nCounterJoyThumbRepeat[Thumb] > REPEAT_TIME)
-			{
+			{ // 待機が終わったらリピート判定へ
 				if (g_nCounterJoyThumbRepeat[Thumb] % nCounterRepeat == 0)
-				{
+				{ // リピート間隔ごとに入力あり
 					return true;
 				}
 			}
@@ -1058,23 +1058,23 @@ bool GetJoyThumbRepeat(JOYTHUMB Thumb, int nCounterRepeat)
 bool GetJoyThumbWASD(void)
 {
 	if (g_joykeyState.Gamepad.sThumbLX > UP_DEADZONE)
-	{
+	{ // 左スティックを右へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbLX < DOWN_DEADZONE)
-	{
+	{ // 左スティックを左へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbLY > UP_DEADZONE)
-	{
+	{ // 左スティックを上へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbLY < DOWN_DEADZONE)
-	{
+	{ // 左スティックを下へ倒している
 		return true;
 	}
 	else
-	{
+	{ // 左スティックは傾いていない
 		return false;
 	}
 }
@@ -1085,23 +1085,23 @@ bool GetJoyThumbWASD(void)
 bool GetJoyThumbWatch(void)
 {
 	if (g_joykeyState.Gamepad.sThumbRX > UP_DEADZONE)
-	{
+	{ // 右スティックを右へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbRX < DOWN_DEADZONE)
-	{
+	{ // 右スティックを左へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbRY > UP_DEADZONE)
-	{
+	{ // 右スティックを上へ倒している
 		return true;
 	}
 	else if (g_joykeyState.Gamepad.sThumbRY < DOWN_DEADZONE)
-	{
+	{ // 右スティックを下へ倒している
 		return true;
 	}
 	else
-	{
+	{ // 右スティックは傾いていない
 		return false;
 	}
 }
@@ -1111,18 +1111,18 @@ bool GetJoyThumbWatch(void)
 //==================================================================================
 float GetJoyThumbAngle(int nThumb)
 {
-	float fAngle = 0.0f;
+	float fAngle = 0.0f;		// スティックの角度
 
 	if (nThumb == JOYTHUMB_LEFT)
-	{
+	{ // 左スティック
 		fAngle = atan2f((float)g_joykeyState.Gamepad.sThumbLX, (float)g_joykeyState.Gamepad.sThumbLY);
 	}
 	else if(nThumb == JOYTHUMB_RIGHT)
-	{
+	{ // 右スティック
 		fAngle = atan2f((float)g_joykeyState.Gamepad.sThumbRX, (float)g_joykeyState.Gamepad.sThumbRY);
 	}
 	else
-	{
+	{ // スティックの指定が無効
 		fAngle = 0.0f;
 	}
 
@@ -1135,7 +1135,7 @@ float GetJoyThumbAngle(int nThumb)
 bool GetJoyTrigger(int nTrigger)
 {
 	switch (nTrigger)
-	{
+	{ // 左右のトリガーで分岐
 	case JOYTRIGGER_LEFT:
 
 		return (g_joykeyState.Gamepad.bLeftTrigger > 0.0f) ? true : false;
@@ -1176,12 +1176,12 @@ int SetVibration(int nLPower, int nRPower, int nTime)
 void GetVibration(int *pLPower, int *pRPower)
 {
 	if (pLPower)
-	{
+	{ // 左モーターの出力先あり
 		*pLPower = g_joyVibration.wLeftMotorSpeed;
 	}
 
 	if (pRPower)
-	{
+	{ // 右モーターの出力先あり
 		*pRPower = g_joyVibration.wRightMotorSpeed;
 	}
 }
@@ -1260,7 +1260,7 @@ void UpdateMouse(void)
 		g_alMouseMoveCurrent[2] = g_CurrentMouseState.lZ;
 
 		for (int nCntMouse = 0; nCntMouse < NUM_MOUSE_MAX; nCntMouse++)
-		{
+		{ // 全ボタンの状態を更新
 			aMouseState[nCntMouse] = g_CurrentMouseState.rgbButtons[nCntMouse];
 			g_aMouseStateTrigger[nCntMouse] = ((aMouseState[nCntMouse] ^ g_aMouseState[nCntMouse]) & aMouseState[nCntMouse]);
 			g_aMouseStateRelease[nCntMouse] = (g_aMouseState[nCntMouse] & (g_aMouseState[nCntMouse] ^ aMouseState[nCntMouse]));
@@ -1268,7 +1268,7 @@ void UpdateMouse(void)
 		}
 	}
 	else
-	{
+	{ // 取得に失敗 (ウィンドウが非アクティブ等)
 		g_pDevMouse->Acquire();			// マウスへのアクセス権を取得
 	}
 }
@@ -1302,7 +1302,7 @@ bool GetMouseRelease(int nButton)
 //==================================================================================
 POINT GetMousePos(void)
 {
-	POINT mousePos;
+	POINT mousePos;		// マウスの位置
 
 	// マウスの位置を取得
 	if (GetCursorPos(&mousePos) != TRUE)

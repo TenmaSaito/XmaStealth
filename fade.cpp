@@ -116,7 +116,7 @@ void UpdateFade(void)
 	g_pVtxBuffFade->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-	{
+	{ // 4頂点にフェードの色を反映
 		pVtx[nCntVtx].col = g_colorFade;
 	}
 

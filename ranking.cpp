@@ -56,7 +56,7 @@ void InitRanking(void)
 	SetCameraRanking(D3DXVECTOR3(0.0f, 150.0f, 100.0f), D3DXVECTOR3(0.0f, 50.0f, 0.0f), 45.0f, 1.0f, 30000.0f, 300.0f, 1.0f, 0.02f);
 
 	if (FAILED(InitScript(RANKING_SCRIPT)))
-	{
+	{ // スクリプトの読み込みに失敗
 		return;
 	}
 

@@ -49,7 +49,7 @@ static MeshCylinder g_aCylinder[MAX_MESH];		// メッシュシリンダーの情報
 void InitMeshCylinder(void)
 {
 	for (int nCntCylinder = 0; nCntCylinder < MAX_MESH; nCntCylinder++)
-	{
+	{ // 全シリンダーを初期化
 		LPMESHCYLINDER pCylinder = &g_aCylinder[nCntCylinder];		// 初期化するシリンダー
 
 		pCylinder->pos = D3DXVECTOR3_NULL;
@@ -70,7 +70,7 @@ void InitMeshCylinder(void)
 void UninitMeshCylinder(void)
 {
 	for (int nCntCylinder = 0; nCntCylinder < MAX_MESH; nCntCylinder++)
-	{
+	{ // 全シリンダーのバッファを破棄
 		/*** 頂点バッファ・インデックスバッファの破棄 ***/
 		RELEASE(g_aCylinder[nCntCylinder].pVtxBuff);
 		RELEASE(g_aCylinder[nCntCylinder].pIdxBuff);
@@ -94,7 +94,7 @@ void DrawMeshCylinder(void)
 	D3DXMATRIX mtxRot, mtxTrans;					// 計算用マトリックス
 
 	for (int nCntCylinder = 0; nCntCylinder < MAX_MESH; nCntCylinder++)
-	{
+	{ // 全シリンダーを描画
 		LPMESHCYLINDER pCylinder = &g_aCylinder[nCntCylinder];		// 描画するシリンダー
 
 		if (pCylinder->bUse == false)
@@ -143,7 +143,7 @@ int SetMeshCylinder(D3DXVECTOR3 pos, D3DXVECTOR3 rot, float fHeight, float fRadi
 	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
 
 	for (int nCntCylinder = 0; nCntCylinder < MAX_MESH; nCntCylinder++)
-	{
+	{ // 未使用のシリンダーを探して設置
 		LPMESHCYLINDER pCylinder = &g_aCylinder[nCntCylinder];		// 設置先のシリンダー
 
 		if (pCylinder->bUse == true)

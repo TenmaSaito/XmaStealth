@@ -66,7 +66,7 @@ void InitTimer(void)
 	g_pVtxBuffTimer->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntPlace = 0; nCntPlace < NUM_PLACE; nCntPlace++, pVtx += 4)
-	{
+	{ // 全桁の頂点を設定
 		D3DXVECTOR3 posPlace = g_posTimer;			// この桁の中心位置
 		posPlace.x += NUM_SPACE * nCntPlace;
 
@@ -101,7 +101,7 @@ void UpdateTimer(void)
 	g_pVtxBuffTimer->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntVtx = 0; nCntVtx < 4 * NUM_PLACE; nCntVtx++)
-	{
+	{ // 全桁に色を反映
 		pVtx[nCntVtx].col = g_colTimer;
 	}
 
@@ -153,7 +153,7 @@ void AddTimer(int nValue)
 	g_nTimer += nValue;
 
 	if (g_nTimer <= 0)
-	{
+	{ // 0で止める
 		g_nTimer = 0;
 	}
 

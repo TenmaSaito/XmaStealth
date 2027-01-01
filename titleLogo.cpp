@@ -74,7 +74,7 @@ void InitTitleLogo(void)
 	VERTEX_2D *pVtx = NULL;							// 頂点情報へのポインタ
 
 	for (int nCntLogo = 0; nCntLogo < LOGOTYPE_MAX; nCntLogo++)
-	{
+	{ // ロゴの情報を初期化
 		g_aLogo[nCntLogo] = g_aLogoInfo[nCntLogo];
 		g_aLogo[nCntLogo].col = D3DXCOLOR_INV;
 
@@ -98,7 +98,7 @@ void InitTitleLogo(void)
 	g_pVtxBuffTitleLogo->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntLogo = 0; nCntLogo < LOGOTYPE_MAX; nCntLogo++, pVtx += 4)
-	{
+	{ // 全ロゴの頂点を設定
 		LOGO *pLogo = &g_aLogo[nCntLogo];		// 設定するロゴ
 
 		pVtx[0].pos = D3DXVECTOR3(pLogo->pos.x, pLogo->pos.y, 0.0f);
@@ -157,25 +157,25 @@ void UpdateTitleLogo(void)
 		}
 	}
 	else
-	{
+	{ // 出現済み : カウンターを上限で固定
 		pLogo->nCounterLogo = ANIMATION_TIME_C;
 		if (g_nCounterTitleLogo <= ANIMATION_TIME_C)
-		{
+		{ // 演出用のカウンターを上限まで進める
 			g_nCounterTitleLogo++;
 		}
 	}
 
 	if (g_bAppearEnd == true)
-	{
+	{ // 出現し終わった後の反転演出
 		// 上端がこの高さより下にある間は、少しずつ上へ移動する
 		float fMoveLimitY = (float)(ANIMATION_TIME_C - pLogo->nCounterLogo);		// 移動を止める高さ
 
 		if (g_bFlipEnd == true)
 		{ // 3. 正しい向きで再出現 (フェードイン)
 			if (pLogo->col.a < 1.0f)
-			{
+			{ // まだ完全に表示されていない
 				if (pLogo->pos.y >= fMoveLimitY)
-				{
+				{ // 止める高さに着くまで上へ移動
 					pLogo->nCounterLogo++;
 					pLogo->pos.y -= FLIP_MOVE_Y;
 				}
@@ -185,7 +185,7 @@ void UpdateTitleLogo(void)
 				{ // 出現完了 → PressEnter 演出を表示
 					pLogo->col.a = 1.0f;
 					if (GetPressEnterEffect() == false)
-					{
+					{ // PressEnter 演出が未表示なら表示
 						SetPressEnterEffect(PRESSENTER_POS);
 					}
 				}
@@ -194,9 +194,9 @@ void UpdateTitleLogo(void)
 		else
 		{ // 2. 逆さまのまま消える (フェードアウト)
 			if (pLogo->col.a > 0.0f)
-			{
+			{ // まだ消えきっていない
 				if (pLogo->pos.y >= fMoveLimitY)
-				{
+				{ // 止める高さに着くまで上へ移動
 					pLogo->nCounterLogo++;
 					pLogo->pos.y -= FLIP_MOVE_Y;
 				}
@@ -215,7 +215,7 @@ void UpdateTitleLogo(void)
 	g_pVtxBuffTitleLogo->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntLogo = 0; nCntLogo < LOGOTYPE_MAX; nCntLogo++, pVtx += 4)
-	{
+	{ // 全ロゴの頂点を更新
 		LOGO *pLogoVtx = &g_aLogo[nCntLogo];		// 更新するロゴ
 
 		pVtx[0].pos = D3DXVECTOR3(pLogoVtx->pos.x, pLogoVtx->pos.y, 0.0f);
@@ -224,7 +224,7 @@ void UpdateTitleLogo(void)
 		pVtx[3].pos = D3DXVECTOR3(pLogoVtx->pos.x + pLogoVtx->fWidth, pLogoVtx->pos.y + pLogoVtx->fHeight, 0.0f);
 
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4頂点に色を反映
 			pVtx[nCntVtx].col = pLogoVtx->col;
 		}
 
@@ -238,7 +238,7 @@ void UpdateTitleLogo(void)
 		};
 
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 反転前は逆順のUVで逆さまに表示
 			pVtx[nCntVtx].tex = (g_bFlipEnd == true) ? aTex[nCntVtx] : aTex[3 - nCntVtx];
 		}
 	}
@@ -258,7 +258,7 @@ void DrawTitleLogo(void)
 	pDevice->SetFVF(FVF_VERTEX_2D);
 
 	for (int nCntLogo = 0; nCntLogo < LOGOTYPE_MAX; nCntLogo++)
-	{
+	{ // 全ロゴを描画
 		/*** テクスチャの設定・ポリゴンの描画 ***/
 		pDevice->SetTexture(0, g_apTextureTitleLogo[g_aLogo[nCntLogo].type]);
 		pDevice->DrawPrimitive(D3DPT_TRIANGLESTRIP, 4 * nCntLogo, 2);

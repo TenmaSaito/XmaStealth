@@ -46,6 +46,11 @@
 #define SHOT_VIBRATION_TIME		(30)		// 投げた時のコントローラーの振動の時間
 #define STICK_MAX_VALUE			(32767.0f)	// スティックの最大入力値
 
+// --- プレイヤーを隠す物の半透明化 ---
+#define OCCLUDE_ALPHA			(0.2f)		// プレイヤーを隠している時のα値
+#define OCCLUDE_FADE_SPEED		(0.08f)		// 1フレームあたりのα値の変化量
+#define OCCLUDE_TARGET_RATE		(0.5f)		// レイの終点にするプレイヤーの高さの割合(0 : 足元 / 1 : 頭)
+
 // --- 着地時のリング演出 ---
 #define LANDING_RING_HEIGHT		(0.5f)		// 足元からの高さ
 #define LANDING_RING_SPD_IN		(2.15f)		// 内周の広がる速さ
@@ -179,7 +184,7 @@ void UpdatePlayer(void)
 	/*** 重力・移動量の減衰 (※ 当たり判定より後に行うこと : 先に行うとオブジェクトの上に乗れなくなる) ***/
 	pPlayer->move.y += WORLD_GRAVITY * PLAYER_GRAVITY_RATE;
 	if (pPlayer->move.y < TERMINAL_VELOCITY)
-	{
+	{ // 落下速度の上限
 		pPlayer->move.y = TERMINAL_VELOCITY;
 	}
 
@@ -193,9 +198,9 @@ void UpdatePlayer(void)
 	UpdateCharacterMotion(pPlayer);
 
 	if (g_nCounterWalk != 0 && pPlayer->bJump == false)
-	{
+	{ // 地上を歩いている
 		if (g_nCounterWalk == 1 || g_nCounterWalk % WALK_SE_INTERVAL == 0)
-		{
+		{ // 歩き始め or 一定間隔ごと
 			PlaySound(SOUND_LABEL_SE_WALK);
 		}
 	}
@@ -296,6 +301,51 @@ Player *GetPlayer(void)
 }
 
 //==================================================================================
+// --- カメラの視点からプレイヤーの体の中心へのレイを求める ---
+// pPosStart : レイの始点 / pVecRay : レイの向き(単位ベクトル) / pLength : プレイヤーまでの距離
+// 戻り値 : プレイヤーを操作する画面で、レイを求められたか
+//==================================================================================
+bool GetCameraToPlayerRay(D3DXVECTOR3 *pPosStart, D3DXVECTOR3 *pVecRay, float *pLength)
+{
+	MODE mode = GetMode();			// 現在の画面
+	Player *pPlayer = &g_player;	// プレイヤー
+
+	if ((mode != MODE_GAME && mode != MODE_TUTORIAL) || pPlayer->bUse == false)
+	{ // プレイヤーを操作する画面以外
+		return false;
+	}
+
+	const Camera *pCamera = (mode == MODE_TUTORIAL) ? (Camera*)GetCameraTutorial() : GetCamera();		// 使用中のカメラ
+	D3DXVECTOR3 posTarget = pPlayer->pos;		// レイの終点
+	posTarget.y += pPlayer->fHeight * OCCLUDE_TARGET_RATE;
+
+	D3DXVECTOR3 vecRay = posTarget - pCamera->posV;		// 視点 → プレイヤー
+
+	*pPosStart = pCamera->posV;
+	*pLength = D3DXVec3Length(&vecRay);
+	D3DXVec3Normalize(pVecRay, &vecRay);
+
+	return true;
+}
+
+//==================================================================================
+// --- プレイヤーを隠しているかに応じて、α値を少しずつ変化させる ---
+// 戻り値 : 変化後のα値
+//==================================================================================
+float UpdateOccludeAlpha(float fAlpha, bool bOcclude)
+{
+	if (bOcclude)
+	{ // 隠している → 少しずつ透明に
+		fAlpha -= OCCLUDE_FADE_SPEED;
+		return (fAlpha < OCCLUDE_ALPHA) ? OCCLUDE_ALPHA : fAlpha;
+	}
+
+	/*** 隠していない → 少しずつ元に戻す ***/
+	fAlpha += OCCLUDE_FADE_SPEED;
+	return (fAlpha > 1.0f) ? 1.0f : fAlpha;
+}
+
+//==================================================================================
 //
 // ここから内部処理
 //
@@ -319,15 +369,15 @@ static bool UpdatePlayerMoveInput(Player *pPlayer, const Camera *pCamera)
 		pDir = bLeft ? &g_moveForwardLeft : (bRight ? &g_moveForwardRight : &g_moveForward);
 	}
 	else if (bDown)
-	{
+	{ // 後ろ (+ 斜め)
 		pDir = bLeft ? &g_moveBackLeft : (bRight ? &g_moveBackRight : &g_moveBack);
 	}
 	else if (bLeft)
-	{
+	{ // 左のみ
 		pDir = &g_moveLeft;
 	}
 	else if (bRight)
-	{
+	{ // 右のみ
 		pDir = &g_moveRight;
 	}
 
@@ -345,7 +395,7 @@ static bool UpdatePlayerMoveInput(Player *pPlayer, const Camera *pCamera)
 	/*** 左スティック (傾けた量に応じた速さ) ***/
 	int nValueH = 0, nValueV = 0;		// スティックの横・縦の入力値
 	if (GetJoyThumbValue(&nValueH, &nValueV, JOYTHUMB_LEFT))
-	{
+	{ // スティックが傾いている
 		float fStickAngle = atan2f((float)nValueH, (float)nValueV);		// スティックの方向
 		float fStickPower = sqrtf(powf((float)nValueH / STICK_MAX_VALUE, 2.0f) + powf((float)nValueV / STICK_MAX_VALUE, 2.0f));	// 傾けた量(0～1)
 
@@ -407,7 +457,7 @@ static float UpdatePlayerRotation(Player *pPlayer)
 	/*** 差が十分小さくなったら一致させる ***/
 	float fAngleRemain = g_fAnglePlayer - pPlayer->rot.y;		// 回転後の差
 	if (fAngleRemain < ROT_SNAP_RANGE && fAngleRemain > -ROT_SNAP_RANGE)
-	{
+	{ // 差がごくわずか
 		pPlayer->rot.y = g_fAnglePlayer;
 	}
 
@@ -454,7 +504,7 @@ static void UpdatePlayerAction(Player *pPlayer, const Camera *pCamera, float fAn
 	{
 		int nIdxOrnament = CollisionOrnament(pPlayer->pos);		// 触れたオーナメントの番号
 		if (nIdxOrnament != -1)
-		{
+		{ // オーナメントに触れた
 			CatchOrnament(nIdxOrnament);
 		}
 	}
@@ -539,7 +589,7 @@ static void ClampPlayerStage(Player *pPlayer)
 static void LandPlayer(Player *pPlayer)
 {
 	if (pPlayer->bJump == true)
-	{
+	{ // ジャンプ中のみ着地させる
 		pPlayer->bJump = false;
 		SetMotionType(MOTIONTYPE_LANDING, true, MOTION_BLEND_FRAME);
 	}
@@ -584,7 +634,7 @@ static bool CatchOrnament(int nIdOrnament)
 	}
 
 	for (int nCntCheck = 0; nCntCheck < g_nCntPlayerOrnament; nCntCheck++)
-	{
+	{ // 二重に拾わないよう確認
 		if (g_aOrnamentShot[nCntCheck] == nIdOrnament)
 		{ // 既に持っている
 			return false;
@@ -595,7 +645,7 @@ static bool CatchOrnament(int nIdOrnament)
 
 	g_aOrnamentShot[g_nCntPlayerOrnament] = nIdOrnament;
 	if (pOrnament == NULL)
-	{
+	{ // オーナメントが無効
 		return false;
 	}
 
@@ -615,7 +665,7 @@ static bool CatchOrnament(int nIdOrnament)
 	/*** 重さを加える ***/
 	PORNAMENT_INFO pInfo = GetOrnamentInfo(pOrnament->nType);		// オーナメントの種類の情報
 	if (pInfo != NULL)
-	{
+	{ // 種類の情報が有効
 		pPlayer->fResist += pInfo->fWeight;
 	}
 
@@ -650,7 +700,7 @@ static int ThrowOrnament(void)
 
 		PORNAMENT pOrnament = GetOrnament(g_aOrnamentShot[nCntOrnament]);		// 詰めたオーナメント
 		if (pOrnament == NULL)
-		{
+		{ // 詰めた先が空き
 			continue;
 		}
 
@@ -670,10 +720,10 @@ static int ThrowOrnament(void)
 	/*** 手放した分の重さを減らす ***/
 	PORNAMENT pOrnament = GetOrnament(nIdShotOrnament);		// 手放したオーナメント
 	if (pOrnament != NULL)
-	{
+	{ // 手放したオーナメントが有効
 		PORNAMENT_INFO pInfo = GetOrnamentInfo(pOrnament->nType);		// オーナメントの種類の情報
 		if (pInfo != NULL)
-		{
+		{ // 種類の情報が有効
 			pPlayer->fResist -= pInfo->fWeight;
 		}
 	}

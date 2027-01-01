@@ -35,7 +35,7 @@ static HRESULT ReadChunkData(HANDLE hFile, void *pBuffer, DWORD dwBuffersize, DW
 static IXAudio2 *g_pXAudio2 = NULL;								// XAudio2オブジェクトへのインターフェイス
 static IXAudio2MasteringVoice *g_pMasteringVoice = NULL;			// マスターボイス
 static IXAudio2SourceVoice *g_apSourceVoice[SOUND_LABEL_MAX] = {};	// ソースボイス
-static SoundChecker g_sc;
+static SoundChecker g_sc;		// ソースボイスの再生通知を受け取るコールバック
 static XAUDIO2_VOICE_DETAILS g_MasterVoiceDetails = {};						// マスターボイスの音声情報
 static XAUDIO2_VOICE_DETAILS g_aSourceVoiceDetails[SOUND_LABEL_MAX] = {};		// ソースボイスの音声情報
 static BYTE *g_apDataAudio[SOUND_LABEL_MAX] = {};					// オーディオデータ
@@ -53,8 +53,8 @@ static X3DAUDIO_HANDLE g_X3DInstance = {};							// X3DAudioのハンドル
 static X3DAUDIO_DSP_SETTINGS g_DSPSettings = {};					// DSP設定
 static X3DAUDIO_LISTENER g_Listener;								// リスナー
 static X3DAUDIO_EMITTER g_aEmitter[SOUND_LABEL_MAX];				// エミッター
-static XAUDIO2_BUFFER g_aSubmixBuffer[SOUND_LABEL_MAX] = {};
-static WAVEFORMATEX g_wfxSource[SOUND_LABEL_MAX] = {};
+static XAUDIO2_BUFFER g_aSubmixBuffer[SOUND_LABEL_MAX] = {};		// 音源ごとのバッファ情報
+static WAVEFORMATEX g_wfxSource[SOUND_LABEL_MAX] = {};		// 音源ごとのフォーマット情報
 
 // サウンドの情報(sound.hのLABELに追加したらここにも追加する！)
 static SOUNDINFO g_aSoundInfo[SOUND_LABEL_MAX] =
@@ -68,7 +68,7 @@ static SOUNDINFO g_aSoundInfo[SOUND_LABEL_MAX] =
 	{"data/SE/SE_ENTER.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// 決定音
 	{"data/SE/SE_SELECT.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// セレクト音
 	{"data/SE/SE_WALK.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// 歩行音
-	{"data/SE/SE_JUMP.wav", -1, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// ジャンプ音
+	{"data/SE/SE_JUMP.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// ジャンプ音
 	{"data/SE/SE_SHOT.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// 投擲音
 	{"data/SE/SE_FIND.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// 取得音
 	{"data/SE/SE_CATCH.wav", 0, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, D3DXVECTOR3_NULL, false},			// 衝突音
@@ -79,12 +79,12 @@ static SOUNDINFO g_aSoundInfo[SOUND_LABEL_MAX] =
 //==================================================================================
 HRESULT InitSound(HWND hWnd)
 {
-	HRESULT hr;
+	HRESULT hr;		// 各処理の結果
 
 	// COMライブラリの初期化
 	hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if(FAILED(hr))
-	{
+	{ // COMライブラリの初期化に失敗
 		MessageBox(hWnd, "COMライブラリの初期化に失敗！", "警告！", MB_ICONWARNING);
 
 		return E_FAIL;
@@ -93,7 +93,7 @@ HRESULT InitSound(HWND hWnd)
 	// XAudio2オブジェクトの作成
 	hr = XAudio2Create(&g_pXAudio2, 0);
 	if(FAILED(hr))
-	{
+	{ // XAudio2オブジェクトの生成に失敗
 		MessageBox(hWnd, "XAudio2オブジェクトの作成に失敗！", "警告！", MB_ICONWARNING);
 
 		// COMライブラリの終了処理
@@ -105,11 +105,11 @@ HRESULT InitSound(HWND hWnd)
 	// マスターボイスの生成
 	hr = g_pXAudio2->CreateMasteringVoice(&g_pMasteringVoice);
 	if(FAILED(hr))
-	{
+	{ // マスターボイスの生成に失敗
 		MessageBox(hWnd, "マスターボイスの生成に失敗！", "警告！", MB_ICONWARNING);
 
 		if(g_pXAudio2 != NULL)
-		{
+		{ // 生成済みの XAudio2 オブジェクトを解放
 			// XAudio2オブジェクトの開放
 			g_pXAudio2->Release();
 			g_pXAudio2 = NULL;
@@ -124,11 +124,11 @@ HRESULT InitSound(HWND hWnd)
 	// サウンドデータの初期化
 	for(int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
 	{
-		HANDLE hFile;
-		DWORD dwChunkSize = 0;
-		DWORD dwChunkPosition = 0;
-		DWORD dwFiletype;
-		WAVEFORMATEXTENSIBLE wfx;
+		HANDLE hFile;		// サウンドファイルのハンドル
+		DWORD dwChunkSize = 0;		// チャンクのサイズ
+		DWORD dwChunkPosition = 0;		// チャンクの位置
+		DWORD dwFiletype;		// ファイルの種類
+		WAVEFORMATEXTENSIBLE wfx;		// フォーマット情報
 		XAUDIO2_BUFFER buffer;
 
 		// バッファのクリア
@@ -138,7 +138,7 @@ HRESULT InitSound(HWND hWnd)
 		// サウンドデータファイルの生成
 		hFile = CreateFile(g_aSoundInfo[nCntSound].pFilename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
 		if(hFile == INVALID_HANDLE_VALUE)
-		{
+		{ // ファイルを開けなかった
 			MessageBox(hWnd, "サウンドデータファイルの生成に失敗！(1)", "警告！", MB_ICONWARNING);
 
 			return HRESULT_FROM_WIN32(GetLastError());
@@ -154,7 +154,7 @@ HRESULT InitSound(HWND hWnd)
 		// WAVEファイルのチェック
 		hr = CheckChunk(hFile, 'FFIR', &dwChunkSize, &dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // RIFF チャンクが見つからない
 			MessageBox(hWnd, "WAVEファイルのチェックに失敗！(1)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -163,14 +163,14 @@ HRESULT InitSound(HWND hWnd)
 		// チャンクデータの読み込み
 		hr = ReadChunkData(hFile, &dwFiletype, sizeof(DWORD), dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // ファイルの種類の読み込みに失敗
 			MessageBox(hWnd, "WAVEファイルのチェックに失敗！(2)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
 		}
 
 		if(dwFiletype != 'EVAW')
-		{
+		{ // WAVE ファイルではない ('EVAW' は 'WAVE' のリトルエンディアン表記)
 			MessageBox(hWnd, "WAVEファイルのチェックに失敗！(3)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -179,7 +179,7 @@ HRESULT InitSound(HWND hWnd)
 		// フォーマットチェック
 		hr = CheckChunk(hFile, ' tmf', &dwChunkSize, &dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // fmt チャンクが見つからない
 			MessageBox(hWnd, "フォーマットチェックに失敗！(1)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -188,7 +188,7 @@ HRESULT InitSound(HWND hWnd)
 		// チャンクデータの読み込み
 		hr = ReadChunkData(hFile, &wfx, dwChunkSize, dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // fmt チャンクの読み込みに失敗
 			MessageBox(hWnd, "フォーマットチェックに失敗！(2)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -197,7 +197,7 @@ HRESULT InitSound(HWND hWnd)
 		// データチェック
 		hr = CheckChunk(hFile, 'atad', &g_aSizeAudio[nCntSound], &dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // data チャンクが見つからない
 			MessageBox(hWnd, "オーディオデータ読み込みに失敗！(1)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -207,25 +207,25 @@ HRESULT InitSound(HWND hWnd)
 		g_apDataAudio[nCntSound] = (BYTE*)malloc(g_aSizeAudio[nCntSound]);
 		hr = ReadChunkData(hFile, g_apDataAudio[nCntSound], g_aSizeAudio[nCntSound], dwChunkPosition);
 		if(FAILED(hr))
-		{
+		{ // data チャンクの読み込みに失敗
 			MessageBox(hWnd, "オーディオデータ読み込みに失敗！(2)", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
 		}
 
 		if (nCntSound == SOUND_LABEL_SE_JUMP)
-		{
+		{ // ジャンプ音のみ再生通知のコールバックを受け取る
 			// ソースボイスの生成
 			hr = g_pXAudio2->CreateSourceVoice(&g_apSourceVoice[nCntSound], &(wfx.Format), 0, XAUDIO2_DEFAULT_FREQ_RATIO, &g_sc);
 		}
 		else
-		{
+		{ // それ以外の音源はコールバック無し
 			// ソースボイスの生成
 			hr = g_pXAudio2->CreateSourceVoice(&g_apSourceVoice[nCntSound], &(wfx.Format));
 		}
 
 		if(FAILED(hr))
-		{
+		{ // ソースボイスの生成に失敗
 			MessageBox(hWnd, "ソースボイスの生成に失敗！", "警告！", MB_ICONWARNING);
 
 			return S_FALSE;
@@ -255,7 +255,7 @@ HRESULT InitSound(HWND hWnd)
 #ifdef _3DAUDIO
 	X3DAudioInitialize(g_xa2_details.OutputFormat.dwChannelMask, X3DAUDIO_SPEED_OF_SOUND, g_X3DInstance);
 	if (g_X3DInstance == NULL)
-	{
+	{ // X3DAudio の初期化に失敗
 		return E_FAIL;
 	}
 
@@ -291,14 +291,14 @@ HRESULT InitSound(HWND hWnd)
 #endif
 
 	for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-	{
+	{ // 全音源の再生状況をリセット
 		g_aPlayAudio[nCntSound] = false;
 	}
 
 	for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-	{
+	{ // 全音源の音量を0にする
 		if (g_apSourceVoice[nCntSound] != NULL)
-		{
+		{ // 生成済みのソースボイスのみ処理
 			// 音量を設定
 			g_apSourceVoice[nCntSound]->SetVolume(0.0f, XAUDIO2_COMMIT_NOW);
 		}
@@ -334,7 +334,7 @@ void UninitSound(void)
 	for(int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
 	{
 		if(g_apSourceVoice[nCntSound] != NULL)
-		{
+		{ // 生成済みのソースボイスのみ処理
 			// 一時停止
 			g_apSourceVoice[nCntSound]->Stop(0);
 
@@ -355,7 +355,7 @@ void UninitSound(void)
 	g_MasterVoiceDetails = {};
 
 	if(g_pXAudio2 != NULL)
-	{
+	{ // 生成済みの XAudio2 オブジェクトを解放
 		// XAudio2オブジェクトの開放
 		g_pXAudio2->Release();
 		g_pXAudio2 = NULL;
@@ -370,7 +370,7 @@ void UninitSound(void)
 //==================================================================================
 void UpdateSound(void)
 {
-	Camera *pCamera = GetCamera();
+	Camera *pCamera = GetCamera();		// リスナーの基準にするカメラ
 	X3DAUDIO_CONE ListenerCone = {};
 
 	PrintDebugProc("IsPlaying %d\n", g_sc.IsPlayingSound());
@@ -380,7 +380,7 @@ void UpdateSound(void)
 	for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
 	{
 		if (g_aSoundInfo[nCntSound].b3D == true)
-		{
+		{ // 3D音源のみ処理
 			/*** 変数宣言 ***/
 			FLOAT32 matrix[8] = {};		// 8(or 16)にすると立体に聞こえる！
 			D3DXVECTOR3 vecFront;			// カメラの視点位置からの方向ベクトル
@@ -456,35 +456,35 @@ void UpdateSound(void)
 	if (g_CurrentFadeSound != FADE_NONE)
 	{
 		if (g_CurrentFadeSound == FADE_IN && (GetFade() == FADE_IN))
-		{
+		{ // 画面のフェードインに合わせて音量を上げる
 			g_fVolumeAudio += 0.01f;
 			if (g_nCounterSound == 0)
-			{
+			{ // カウンターが0になった時に次の音源を再生
 				PlaySound(g_Fadelabel);
 				g_nCounterSound--;
 			}
 			else
-			{
+			{ // 再生までカウントダウン
 				g_nCounterSound--;
 			}
 
 			for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-			{
+			{ // 全音源に音量を反映
 				if (g_apSourceVoice[nCntSound] != NULL)
-				{
+				{ // 生成済みのソースボイスのみ処理
 					// 音量を設定
 					g_apSourceVoice[nCntSound]->SetVolume(g_fVolumeAudio, XAUDIO2_COMMIT_NOW);
 				}
 			}
 
 			if (g_fVolumeAudio >= SOUND_STANDARD)
-			{
+			{ // 基準の音量に達したらフェード終了
 				g_CurrentFadeSound = FADE_NONE;
 				g_fVolumeAudio = SOUND_STANDARD;
 				for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-				{
+				{ // 全音源に確定した音量を反映
 					if (g_apSourceVoice[nCntSound] != NULL)
-					{
+					{ // 生成済みのソースボイスのみ処理
 						// 音量を設定
 						g_apSourceVoice[nCntSound]->SetVolume(g_fVolumeAudio, XAUDIO2_COMMIT_NOW);
 					}
@@ -492,25 +492,25 @@ void UpdateSound(void)
 			}
 		}
 		else if (g_CurrentFadeSound == FADE_OUT)
-		{
+		{ // フェードアウト : 音量を下げる
 			g_fVolumeAudio -= 0.01f;
 			for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-			{
+			{ // 全音源に音量を反映
 				if (g_apSourceVoice[nCntSound] != NULL)
-				{
+				{ // 生成済みのソースボイスのみ処理
 					// 音量を設定
 					g_apSourceVoice[nCntSound]->SetVolume(g_fVolumeAudio, XAUDIO2_COMMIT_NOW);
 				}
 			}
 
 			if (g_fVolumeAudio <= 0.0f)
-			{
+			{ // 音量が0になったらフェードインへ
 				g_CurrentFadeSound = FADE_IN;
 				g_fVolumeAudio = 0.0f;
 				for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-				{
+				{ // 全音源に確定した音量を反映
 					if (g_apSourceVoice[nCntSound] != NULL)
-					{
+					{ // 生成済みのソースボイスのみ処理
 						// 音量を設定
 						g_apSourceVoice[nCntSound]->SetVolume(g_fVolumeAudio, XAUDIO2_COMMIT_NOW);
 					}
@@ -533,7 +533,7 @@ HRESULT PlaySound(SOUND_LABEL label)
 	XAUDIO2_BUFFER buffer;
 
 	if (label < 0 || label >= SOUND_LABEL_MAX)
-	{
+	{ // ラベルが範囲外
 		return E_FAIL;
 	}
 
@@ -581,7 +581,7 @@ HRESULT PlaySound(SOUND_LABEL label)
 bool GetSound(SOUND_LABEL label)
 {
 	XAUDIO2_VOICE_STATE xa2state;
-	bool bPlay = false;
+	bool bPlay = false;		// 再生中か
 
 	if (label < 0 || label >= SOUND_LABEL_MAX)
 	{ // インデックス管理
@@ -591,7 +591,7 @@ bool GetSound(SOUND_LABEL label)
 	// 状態取得
 	g_apSourceVoice[label]->GetState(&xa2state);
 	if (xa2state.BuffersQueued != 0)
-	{
+	{ // 再生待ちのバッファが残っている
 		bPlay = true;
 	}
 
@@ -608,7 +608,7 @@ void Play3DSound(SOUND_LABEL label, D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR
 	XAUDIO2_BUFFER buffer;
 
 	if (label < 0 || label >= SOUND_LABEL_MAX)
-	{
+	{ // ラベルが範囲外
 		return;
 	}
 
@@ -682,7 +682,7 @@ void StopSound(void)
 	for(int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
 	{
 		if(g_apSourceVoice[nCntSound] != NULL)
-		{
+		{ // 生成済みのソースボイスのみ処理
 			// 一時停止
 			g_apSourceVoice[nCntSound]->Stop(0);
 			// 再生状況をfalseに
@@ -696,14 +696,14 @@ void StopSound(void)
 //==================================================================================
 static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *pChunkDataPosition)
 {
-	HRESULT hr = S_OK;
-	DWORD dwRead;
-	DWORD dwChunkType;
-	DWORD dwChunkDataSize;
-	DWORD dwRIFFDataSize = 0;
-	DWORD dwFileType;
-	DWORD dwBytesRead = 0;
-	DWORD dwOffset = 0;
+	HRESULT hr = S_OK;		// 処理結果
+	DWORD dwRead;		// 読み込んだサイズ
+	DWORD dwChunkType;		// チャンクの種類
+	DWORD dwChunkDataSize;		// チャンクのデータサイズ
+	DWORD dwRIFFDataSize = 0;		// RIFF データのサイズ
+	DWORD dwFileType;		// ファイルの種類
+	DWORD dwBytesRead = 0;		// 読み込み済みのサイズ
+	DWORD dwOffset = 0;		// ファイル先頭からの位置
 
 	if(SetFilePointer(hFile, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
 	{// ファイルポインタを先頭に移動
@@ -711,7 +711,7 @@ static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *
 	}
 
 	while(hr == S_OK)
-	{
+	{ // 目的のチャンクが見つかるまで読み進める
 		if(ReadFile(hFile, &dwChunkType, sizeof(DWORD), &dwRead, NULL) == 0)
 		{// チャンクの読み込み
 			hr = HRESULT_FROM_WIN32(GetLastError());
@@ -723,7 +723,7 @@ static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *
 		}
 
 		switch(dwChunkType)
-		{
+		{ // チャンクの種類ごとの処理
 		case 'FFIR':
 			dwRIFFDataSize  = dwChunkDataSize;
 			dwChunkDataSize = 4;
@@ -742,7 +742,7 @@ static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *
 
 		dwOffset += sizeof(DWORD) * 2;
 		if(dwChunkType == format)
-		{
+		{ // 目的のチャンクが見つかった
 			*pChunkSize         = dwChunkDataSize;
 			*pChunkDataPosition = dwOffset;
 
@@ -751,7 +751,7 @@ static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *
 
 		dwOffset += dwChunkDataSize;
 		if(dwBytesRead >= dwRIFFDataSize)
-		{
+		{ // ファイルの最後まで見つからなかった
 			return S_FALSE;
 		}
 	}
@@ -764,7 +764,7 @@ static HRESULT CheckChunk(HANDLE hFile, DWORD format, DWORD *pChunkSize, DWORD *
 //==================================================================================
 static HRESULT ReadChunkData(HANDLE hFile, void *pBuffer, DWORD dwBuffersize, DWORD dwBufferoffset)
 {
-	DWORD dwRead;
+	DWORD dwRead;		// 読み込んだサイズ
 
 	if(SetFilePointer(hFile, dwBufferoffset, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
 	{// ファイルポインタを指定位置まで移動
@@ -785,14 +785,14 @@ static HRESULT ReadChunkData(HANDLE hFile, void *pBuffer, DWORD dwBuffersize, DW
 void SetVolume(float fVolume, SETSOUND sound)
 {
 	switch (sound)
-	{
+	{ // 音声の種類ごとの処理
 
 	case SETSOUND_MAX:
 
 		for (int nCntSound = 0; nCntSound < SOUND_LABEL_MAX; nCntSound++)
-		{
+		{ // 全音源に音量を反映
 			if (g_apSourceVoice[nCntSound] != NULL)
-			{
+			{ // 生成済みのソースボイスのみ処理
 				// 音量を設定
 				g_apSourceVoice[nCntSound]->SetVolume(fVolume, XAUDIO2_COMMIT_NOW);
 			}
@@ -812,10 +812,10 @@ void SetVolume(float fVolume, SETSOUND sound)
 //==================================================================================
 float GetVolume(SETSOUND sound)
 {
-	float fVolume = 0.0f;
+	float fVolume = 0.0f;		// 取得した音量
 
 	if (sound == SETSOUND_MAX)
-	{
+	{ // 全体の音量 : BGM の先頭の音源を基準にする
 		g_apSourceVoice[SOUND_BGMSTART]->GetVolume(&fVolume);
 	}
 

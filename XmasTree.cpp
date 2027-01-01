@@ -112,11 +112,11 @@ void UpdateXmasTree(void)
 	if (GetTimerIndex(&nIdxTimer) && GetScore(nIdxTimer) <= 0)
 	{ // 制限時間終了時 : オーナメントが1つでも付いていればクリア
 		if (GetOrnamentNum() <= 0)
-		{
+		{ // オーナメントが1つも付いていない : ゲームオーバー
 			SetGameState(GAMESTATE_BADEND, TREE_END_FRAME);
 		}
 		else
-		{
+		{ // 1つでも付いている : クリア
 			SetGameState(GAMESTATE_GOODEND, TREE_END_FRAME);
 		}
 	}
@@ -162,7 +162,7 @@ void DrawXmasTree(void)
 	pMat = (D3DXMATERIAL*)pObj->pBuffMat->GetBufferPointer();
 
 	for (int nCntMat = 0; nCntMat < (int)pObj->dwNumMat; nCntMat++)
-	{
+	{ // 全マテリアルを描画
 		pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
 		pDevice->SetTexture(0, pObj->apTexture[nCntMat]);
 		pObj->pMesh->DrawSubset(nCntMat);
@@ -219,9 +219,9 @@ void SetXmasTree(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nType)
 	float fPosY = pObj->mtxMax.y - TREE_TOP_OFFSET;			// 球を置く高さ
 
 	while (fPosY >= posBottom.y && g_nCntCol < MAX_COLLISION)
-	{
+	{ // てっぺんから下へ当たり判定を並べる
 		// てっぺんからの距離に比例した半径 (円錐の断面)
-		float fRadius = (pXmas->fRadius * ((pObj->mtxMax.y - fPosY) / fLeafHeight)) * TREE_RADIUS_SCALE;
+		float fRadius = (pXmas->fRadius * ((pObj->mtxMax.y - fPosY) / fLeafHeight)) * TREE_RADIUS_SCALE;		// この高さの当たり判定の半径
 
 		pXmas->aIdxCollision[g_nCntCol] = SetParentSphere(VEC_Y(fPosY),
 			VECNULL,

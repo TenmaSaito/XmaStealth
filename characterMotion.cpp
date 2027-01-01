@@ -65,14 +65,14 @@ void UpdateCharacterMotion(Player *pChara)
 		if (pChara->nCounterMotion >= pKeyInfo->nFrame)
 		{ // 現在のキーの再生が終わった
 			if (IsValidMotionType(pChara->motionType) == false)
-			{
+			{ // モーションの種類が無効
 				return;
 			}
 
 			/*** 次のキーへ (ループしないモーションが一周したらニュートラルへ) ***/
 			pChara->nKey = (pChara->nKey + 1) % pChara->aMotionInfo[pChara->motionType].nNumKey;
 			if (pChara->nKey == 0 && pChara->bLoop == false)
-			{
+			{ // ループしないモーションが一周した
 				SetCharacterMotionType(pChara, MOTIONTYPE_NEUTRAL, true, MOTION_END_BLEND_FRAME);
 			}
 
@@ -201,7 +201,7 @@ void DrawCharacter(Player *pChara)
 		D3DXMATERIAL *pMat = (D3DXMATERIAL*)pObj->pBuffMat->GetBufferPointer();		// マテリアルデータ
 
 		for (int nCntMat = 0; nCntMat < (int)pObj->dwNumMat; nCntMat++)
-		{
+		{ // 全マテリアルを描画
 			pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
 			pDevice->SetTexture(0, pObj->apTexture[nCntMat]);
 			pObj->pMesh->DrawSubset(nCntMat);
@@ -218,7 +218,7 @@ void DrawCharacter(Player *pChara)
 void LoadCharacterParts(Player *pChara, PartsInfo parts)
 {
 	for (int nCntParts = 0; nCntParts < MAX_MODEL_PLAYER; nCntParts++)
-	{
+	{ // 各パーツを順に確認
 		PartsInfo *pParts = &pChara->aModel[nCntParts];		// 登録先のパーツ
 
 		if (pParts->bUse == true)

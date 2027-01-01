@@ -100,9 +100,9 @@ void InitShadow(void)
 	g_pVtxBuffShadow->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntShadow = 0; nCntShadow < MAX_SHADOW; nCntShadow++, pVtx += 4)
-	{
+	{ // ‘S‰e‚Ì’¸“_‚ð‰Šú‰»
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4’¸“_‚Ì‹¤’Ê€–Ú‚ðÝ’è
 			pVtx[nCntVtx].nor = D3DXVECTOR3(0.0f, 1.0f, 0.0f);		// –@ü(ãŒü‚«)
 			pVtx[nCntVtx].col = D3DXCOLOR_NULL;
 		}
@@ -116,7 +116,7 @@ void InitShadow(void)
 	g_pVtxBuffShadow->Unlock();
 
 	for (int nCntShadow = 0; nCntShadow < MAX_SHADOW; nCntShadow++)
-	{
+	{ // ‘S‰e‚Ì’¸“_‚ðXV
 		SetVertexShadow(nCntShadow);
 	}
 }
@@ -157,7 +157,7 @@ void UpdateShadow(void)
 	pShadow->pos.y += pShadow->move.y;
 
 	if (CollisionFloor(&pShadow->pos, &posShadowOld, &pShadow->move, 0.0f))
-	{
+	{ // °‚É“–‚½‚Á‚½ : °‚Ì­‚µã‚É’u‚­
 		pShadow->pos.y += SHADOW_FLOOR_OFFSET;
 		pShadow->posOffset.y = pShadow->pos.y;
 	}
@@ -167,7 +167,7 @@ void UpdateShadow(void)
 	pShadow->rot = VECNULL;
 
 	if (CollisionMeshField(&pShadow->pos, &posShadowOld, &pShadow->move, &vecNor))
-	{
+	{ // â‚É“–‚½‚Á‚½ : â‚Ì­‚µã‚É’u‚­
 		pShadow->pos.y += SHADOW_MESH_OFFSET;
 		pShadow->posOffset.y = pShadow->pos.y;
 
@@ -182,7 +182,7 @@ void UpdateShadow(void)
 	/*** d—Í ***/
 	pShadow->move.y += WORLD_GRAVITY;
 	if (pShadow->move.y <= TERMINAL_VELOCITY)
-	{
+	{ // —Ž‰º‘¬“x‚ÌãŒÀ
 		pShadow->move.y = TERMINAL_VELOCITY;
 	}
 }
@@ -210,7 +210,7 @@ void DrawShadow(void)
 	pDevice->SetTexture(0, GetTexture(g_nIndexTextureShadow));
 
 	for (int nCntShadow = 0; nCntShadow < MAX_SHADOW; nCntShadow++)
-	{
+	{ // ‘S‰e‚ð•`‰æ
 		LPSHADOW pShadow = &g_aShadow[nCntShadow];		// •`‰æ‚·‚é‰e
 
 		if (pShadow->bUse == false)
@@ -251,7 +251,7 @@ void DrawShadow(void)
 int SetShadow(float fWidth, float fDepth, D3DXVECTOR3 posOffset)
 {
 	for (int nCntShadow = 0; nCntShadow < MAX_SHADOW; nCntShadow++)
-	{
+	{ // –¢Žg—p‚Ì‰e‚ð’T‚µ‚ÄÝ’u
 		LPSHADOW pShadow = &g_aShadow[nCntShadow];		// Ý’uæ‚Ì‰e
 
 		if (pShadow->bUse == true)
@@ -347,7 +347,7 @@ float AddShadowSize(int nIdShadow, SHADOW_SIZE type, float fValue)
 	LPSHADOW pShadow = &g_aShadow[nIdShadow];		// •ÏX‚·‚é‰e
 
 	switch (type)
-	{
+	{ // •ÏX‚·‚é€–Ú‚²‚Æ‚Ìˆ—
 	case SHADOW_SIZE_WIDTH:		// •
 		pShadow->fWidth += fValue;
 		return pShadow->fWidth;
@@ -394,7 +394,7 @@ static void SetVertexShadow(int nIdxShadow)
 	pVtx[3].pos = D3DXVECTOR3(pShadow->fWidth, SHADOW_VTX_HEIGHT, -pShadow->fDepth);
 
 	for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-	{
+	{ // 4’¸“_‚ÉF‚ð”½‰f
 		pVtx[nCntVtx].col = pShadow->col;
 	}
 

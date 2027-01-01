@@ -47,7 +47,7 @@ static MeshDome g_aDome[MAX_MESH];		// メッシュドームの情報
 void InitMeshDome(void)
 {
 	for (int nCntDome = 0; nCntDome < MAX_MESH; nCntDome++)
-	{
+	{ // 全ドームを初期化
 		LPMESHDOME pDome = &g_aDome[nCntDome];		// 初期化するドーム
 
 		pDome->pos = D3DXVECTOR3_NULL;
@@ -66,7 +66,7 @@ void InitMeshDome(void)
 void UninitMeshDome(void)
 {
 	for (int nCntDome = 0; nCntDome < MAX_MESH; nCntDome++)
-	{
+	{ // 全ドームのバッファを破棄
 		/*** 頂点バッファ・インデックスバッファの破棄 ***/
 		RELEASE(g_aDome[nCntDome].pVtxBuff);
 		RELEASE(g_aDome[nCntDome].pIdxBuff);
@@ -90,7 +90,7 @@ void DrawMeshDome(void)
 	D3DXMATRIX mtxRot, mtxTrans;					// 計算用マトリックス
 
 	for (int nCntDome = 0; nCntDome < MAX_MESH; nCntDome++)
-	{
+	{ // 全ドームを描画
 		LPMESHDOME pDome = &g_aDome[nCntDome];		// 描画するドーム
 
 		if (pDome->bUse == false)
@@ -144,7 +144,7 @@ int SetMeshDome(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nXBlock, int nYBlock, floa
 	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
 
 	for (int nCntDome = 0; nCntDome < MAX_MESH; nCntDome++)
-	{
+	{ // 未使用のドームを探して設置
 		LPMESHDOME pDome = &g_aDome[nCntDome];		// 設置先のドーム
 
 		if (pDome->bUse == true)
@@ -203,11 +203,11 @@ int SetMeshDome(D3DXVECTOR3 pos, D3DXVECTOR3 rot, int nXBlock, int nYBlock, floa
 				float fHeight = cosf((float)(nCntY + 1) * fAngleY) * (pDome->fRadius * 0.5f);	// この段の高さ
 
 				for (int nCntX = 0; nCntX <= nXBlock; nCntX++)
-				{
+				{ // 円周上の頂点を順に設定
 					float fAngle = (D3DX_2PI / (float)nXBlock) * nCntX;		// 円周上の角度
 					int nIdxVtx = nCntX + (nCntY * (nXBlock + 1));			// 頂点番号
 
-					D3DXVECTOR3 posVtx = D3DXVECTOR3(sinf(fAngle) * (fRingRadius * 0.5f), fHeight, cosf(fAngle) * (fRingRadius * 0.5f));
+					D3DXVECTOR3 posVtx = D3DXVECTOR3(sinf(fAngle) * (fRingRadius * 0.5f), fHeight, cosf(fAngle) * (fRingRadius * 0.5f));		// 頂点の位置
 					D3DXVECTOR3 nor = pDome->pos - posVtx;		// 法線(内向き)
 					D3DXVec3Normalize(&nor, &nor);
 

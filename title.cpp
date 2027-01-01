@@ -31,7 +31,7 @@
 //**********************************************************************************
 #define TITLE_SCRIPT			"data\\SCRIPT\\modelTitle.txt"		// 配置スクリプト
 #define TITLE_MOTION			"data\\SCRIPT\\motion_bear.txt"	// プレイヤー(クマ)のモーション
-#define TITLE_AUTO_FRAME		(4000)		// 放置で自動的に遷移し始めるフレーム
+#define TITLE_AUTO_FRAME		(600)		// 放置で自動的に遷移し始めるフレーム
 #define TITLE_DECIDE_WAIT		(200)		// 決定してから遷移を始めるまでの待ち時間(フレーム)
 
 //**********************************************************************************
@@ -79,7 +79,7 @@ void InitTitle(void)
 	}
 
 	if (FAILED(LoadMotion(TITLE_MOTION)))
-	{
+	{ // モーションの読み込みに失敗
 		GenerateMessageBox(MB_ICONERROR, "Error (0)", "LoadMotionに失敗しました。");
 		return;
 	}
@@ -149,8 +149,8 @@ void UpdateTitle(void)
 	UpdateMeshSphere();
 
 	if (g_nCounterTitle >= TITLE_AUTO_FRAME && GetFade() == FADE_NONE)
-	{ // 放置で自動的にチュートリアル画面へ
-		SetFade(MODE_TUTORIAL, FADE_TYPE_NORMAL);
+	{ // 放置で自動的にランキング画面へ
+		SetFade(MODE_RANKING, FADE_TYPE_NORMAL);
 		FadeSound(SOUND_LABEL_BGM_RANKING);
 	}
 
@@ -160,7 +160,7 @@ void UpdateTitle(void)
 	{ // 決定後、一定時間待ってチュートリアル画面へ
 		g_nCounterFadeTitle++;
 		if (g_nCounterFadeTitle >= TITLE_DECIDE_WAIT && GetFade() == FADE_NONE)
-		{
+		{ // 待ち時間が終わった : チュートリアル画面へ
 			SetFade(MODE_TUTORIAL, FADE_TYPE_NORMAL);
 			FadeSound(SOUND_LABEL_BGM_TUTORIAL);
 			g_bCountFadeTitle = false;

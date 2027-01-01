@@ -54,7 +54,7 @@ void Init2DPolygon(void)
 void Uninit2DPolygon(void)
 {
 	for (int nCntPoly = 0; nCntPoly < MAX_POLYGON; nCntPoly++)
-	{
+	{ // 全ポリゴンの頂点バッファを破棄
 		/*** 頂点バッファの破棄 ***/
 		RELEASE(g_a2DPolygon[nCntPoly].pVtxBuff);
 	}
@@ -79,7 +79,7 @@ void Draw2DPolygon(void)
 	pDevice->SetFVF(FVF_VERTEX_2D);
 
 	for (int nCntPoly = 0; nCntPoly < MAX_POLYGON; nCntPoly++)
-	{
+	{ // 全ポリゴンを描画
 		LP2DPOLYGON p2DPoly = &g_a2DPolygon[nCntPoly];		// 描画するポリゴン
 
 		if (p2DPoly->bUse == false)
@@ -106,7 +106,7 @@ int Set2DPolygon(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXVECTOR2 size, int nIdxTex
 	VERTEX_2D *pVtx = NULL;							// 頂点情報へのポインタ
 
 	for (int nCntPoly = 0; nCntPoly < MAX_POLYGON; nCntPoly++)
-	{
+	{ // 未使用のポリゴンを探して設置
 		LP2DPOLYGON p2DPoly = &g_a2DPolygon[nCntPoly];		// 設置先のポリゴン
 
 		if (p2DPoly->bUse == true)
@@ -176,7 +176,7 @@ void SetPosition2DPolygon(int nIdx2DPolygon, D3DXVECTOR3 pos)
 void Destroy2DPolygon(int nIdx2DPolygon)
 {
 	if (GetMode() == MODE_GAME)
-	{
+	{ // ゲーム画面では消さない
 		return;
 	}
 

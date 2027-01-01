@@ -127,6 +127,7 @@ typedef struct
 	float fWidth;						// モデルの幅
 	float fHeight;						// モデルの高さ
 	float fDepth;						// モデルの奥行
+	float fAlpha;						// 透明度 (プレイヤーを隠している間は下がる / 1.0 で不透明)
 	int nType;							// 設置するモデルの種類
 	bool bUse;							// 使われているか
 	COLLISIONTYPE collisionType;		// 当たり判定の種類(0 : NULL, 1 : 矩形, 2 : 外積, 3 : 球形)
@@ -139,6 +140,7 @@ void InitObject(void);
 void UninitObject(void);
 void UpdateObject(void);
 void DrawObject(void);
+void DrawObjectTranslucent(void);
 
 _Check_return_ HRESULT LoadObject(_In_ const char *pXFileName);
 void SetObject(_In_ D3DXVECTOR3 pos, _In_ D3DXVECTOR3 rot, _In_ int nType, _In_ COLLISIONTYPE nTypeCollision = COLLISIONTYPE_RECT, _In_opt_ const char *pCode = NULL);

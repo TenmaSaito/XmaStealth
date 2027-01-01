@@ -72,11 +72,11 @@ typedef struct
 //**********************************************************************************
 typedef struct
 {
-	bool bBoolData;
-	char cCharData;
-	int nIntData;
-	float fFloatData;
-	char *pStringData;
+	bool bBoolData;		// bool型のデータ
+	char cCharData;		// char型のデータ
+	int nIntData;		// int型のデータ
+	float fFloatData;		// float型のデータ
+	char *pStringData;		// 文字列のデータ
 } Data;
 
 //**********************************************************************************

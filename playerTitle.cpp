@@ -73,7 +73,7 @@ void UpdatePlayerTitle(void)
 	}
 
 	if (g_bUpdateMotionPlayer == true)
-	{
+	{ // モーションの更新が有効な時のみ
 		UpdateCharacterMotion(pPlayerTitle);
 	}
 

@@ -31,10 +31,10 @@
 //**********************************************************************************
 typedef enum
 {
-	GAMESTATE_NONE = 0,
-	GAMESTATE_NORMAL,
-	GAMESTATE_GOODEND,
-	GAMESTATE_BADEND,
+	GAMESTATE_NONE = 0,		// 何もしていない (リザルト画面へ遷移済み)
+	GAMESTATE_NORMAL,		// プレイ中
+	GAMESTATE_GOODEND,		// クリア
+	GAMESTATE_BADEND,		// ゲームオーバー
 	GAMESTATE_MAX
 }GAMESTATE;
 

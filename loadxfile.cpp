@@ -419,7 +419,7 @@ LPDIRECT3DTEXTURE9 GetTexture(_In_ int nIndexTexture)
 static void ReleaseScriptTexture(void)
 {
 	for (int nCntTexture = 0; nCntTexture < MAX_TEXTURE; nCntTexture++)
-	{
+	{ // 全テクスチャを破棄
 		RELEASE(g_apTextureModel[nCntTexture]);
 	}
 }
@@ -478,7 +478,7 @@ static const char *GetValue(const char *pLine)
 {
 	const char *pEqual = strchr(pLine, '=');		// = の位置
 	if (pEqual == NULL)
-	{
+	{ // "=" が無い
 		return "";
 	}
 
@@ -491,7 +491,7 @@ static const char *GetValue(const char *pLine)
 static HRESULT SeekScriptStart(SCRIPT_READER *pReader)
 {
 	while (1)
-	{
+	{ // SCRIPT の行が見つかるまで読み進める
 		bool bValid = ReadScriptLine(pReader);		// 有効な行か
 
 		if (bValid && strcmp(pReader->aLine, READ_SCRIPT) == 0)
@@ -567,7 +567,7 @@ static void ReadCameraSet(SCRIPT_READER *pReader)
 	float fSpd = 0.0f;							// 移動速度
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -608,7 +608,7 @@ static void ReadOrnamentSet(SCRIPT_READER *pReader)
 	int nCntOrnament = 0;		// 登録したオーナメント数
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -625,9 +625,9 @@ static void ReadOrnamentSet(SCRIPT_READER *pReader)
 				float fWeight = 0.0f;		// 重さ
 
 				while (1)
-				{
+				{ // 入れ子のブロックの項目を1行ずつ読み込む
 					if (ReadScriptLine(pReader))
-					{
+					{ // 有効な行
 						pLine = pReader->aLine;
 
 						if (strstr(pLine, READ_TYPE) != NULL)			(void)sscanf(GetValue(pLine), "%d", &nModelType);
@@ -668,7 +668,7 @@ static void ReadModelSet(SCRIPT_READER *pReader, int nCntModel)
 	int nCollisionType = 1;						// 当たり判定の種類
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -692,7 +692,7 @@ static void ReadModelSet(SCRIPT_READER *pReader, int nCntModel)
 					D3DXVECTOR3 rot = DegreeToRadian(INTToFloat(nDegree));			// 角度(ラジアン)
 
 					switch (nTypeModel)
-					{
+					{ // 設置タイプごとに設置
 					case PLAYERTYPE:		// プレイヤー
 						SetPlayer(pos, rot, NULL);
 						break;
@@ -725,7 +725,7 @@ static void ReadXmasTreeSet(SCRIPT_READER *pReader, int nCntModel)
 	int nIndexModel = 0;						// 設置するモデルの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -767,7 +767,7 @@ static void ReadFieldSet(SCRIPT_READER *pReader, int nCntField)
 	int nTexType = 0;							// テクスチャの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -816,7 +816,7 @@ static void ReadMeshFieldSet(SCRIPT_READER *pReader, int nCntField)
 	int nTexType = 0;							// テクスチャの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -865,7 +865,7 @@ static void ReadWallSet(SCRIPT_READER *pReader, int nCntWall)
 	int nTexType = 0;							// テクスチャの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -908,7 +908,7 @@ static void ReadWallSet(SCRIPT_READER *pReader, int nCntWall)
 static void SkipScriptBlock(SCRIPT_READER *pReader, const char *pEndText)
 {
 	while (1)
-	{
+	{ // 終了の行まで読み飛ばす
 		if (ReadScriptLine(pReader) && strstr(pReader->aLine, pEndText) != NULL)
 		{ // ブロックの終了
 			return;
@@ -934,7 +934,7 @@ static void ReadTextureIndexSet(SCRIPT_READER *pReader,
 	int nTexType = 0;		// テクスチャの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		if (ReadScriptLine(pReader))
 		{ // 有効な行
 			const char *pLine = pReader->aLine;		// 読み込んだ行
@@ -1003,7 +1003,7 @@ static void ReadMotionModelPath(SCRIPT_READER *pReader, MOTION_LOADER *pLoader)
 	/*** InitScript で読み込んだファイル名と重複していないか確認 ***/
 	*pIdxObject = -1;
 	for (int nCntModel = 0; nCntModel < g_nModelNum; nCntModel++)
-	{
+	{ // 読み込み済みのモデルと重複していないか確認
 		if (strcmp(aModelPath, g_aXFileName[nCntModel]) == 0)
 		{ // 重複していたら、その番号を使う
 			*pIdxObject = nCntModel;
@@ -1036,7 +1036,7 @@ static HRESULT ReadCharacterSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader)
 	int nIdxHand = 0;			// 手パーツの番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		HRESULT hr = ReadMotionLine(pReader);		// 1行読み込み
 		if (FAILED(hr)) return hr;
 		if (hr == S_FALSE) continue;				// コメント行
@@ -1080,7 +1080,7 @@ static HRESULT ReadCharacterSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader)
 static HRESULT ReadPartsSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader, PartsInfo *pParts)
 {
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		HRESULT hr = ReadMotionLine(pReader);		// 1行読み込み
 		if (FAILED(hr)) return hr;
 		if (hr == S_FALSE) continue;				// コメント行
@@ -1090,11 +1090,11 @@ static HRESULT ReadPartsSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader, Part
 		if (strstr(pLine, READ_ENDPARTSSET) != NULL)
 		{ // パーツ情報の終了 → 登録
 			if (pLoader->mode == MODE_TITLE)
-			{
+			{ // タイトル画面のプレイヤーへ登録
 				LoadPartsPlayerTitle(*pParts);
 			}
 			else
-			{
+			{ // ゲーム画面のプレイヤーへ登録
 				LoadPartsPlayer(*pParts);
 			}
 
@@ -1105,7 +1105,7 @@ static HRESULT ReadPartsSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader, Part
 			(void)sscanf(GetValue(pLine), "%d", &pParts->nIdxModel);
 
 			if (pParts->nIdxModel >= 0 && pParts->nIdxModel < MAX_MOTION_MODEL)
-			{
+			{ // モデル番号が範囲内の時のみ
 				pParts->nIdxObject = pLoader->aIdxObject[pParts->nIdxModel];
 			}
 		}
@@ -1123,7 +1123,7 @@ static HRESULT ReadMotionSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader)
 	int nKeySet = 0;		// 読み込み中のキー情報番号
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		HRESULT hr = ReadMotionLine(pReader);		// 1行読み込み
 		if (FAILED(hr)) return hr;
 		if (hr == S_FALSE) continue;				// コメント行
@@ -1133,11 +1133,11 @@ static HRESULT ReadMotionSet(SCRIPT_READER *pReader, MOTION_LOADER *pLoader)
 		if (strstr(pLine, READ_ENDMOTIONSET) != NULL)
 		{ // モーション情報の終了 → 登録
 			if (pLoader->mode == MODE_TITLE)
-			{
+			{ // タイトル画面のプレイヤーへ登録
 				LoadMotionPlayerTitle(&g_motionInfo, pLoader->motionType);
 			}
 			else
-			{
+			{ // ゲーム画面のプレイヤーへ登録
 				LoadMotionPlayer(&g_motionInfo, pLoader->motionType);
 			}
 
@@ -1179,7 +1179,7 @@ static HRESULT ReadKeySet(SCRIPT_READER *pReader, int nKeySet)
 	int nKey = 0;		// 読み込み中のキー番号(パーツ番号)
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		HRESULT hr = ReadMotionLine(pReader);		// 1行読み込み
 		if (FAILED(hr)) return hr;
 		if (hr == S_FALSE) continue;				// コメント行
@@ -1212,7 +1212,7 @@ static HRESULT ReadKey(SCRIPT_READER *pReader, int nKeySet, int nKey)
 	KEY *pKey = &g_motionInfo.aKeyInfo[nKeySet].aKey[nKey];		// 格納先のキー
 
 	while (1)
-	{
+	{ // ブロックの終了まで1行ずつ読み込む
 		HRESULT hr = ReadMotionLine(pReader);		// 1行読み込み
 		if (FAILED(hr)) return hr;
 		if (hr == S_FALSE) continue;				// コメント行

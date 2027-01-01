@@ -6,6 +6,10 @@
 // g_aObjectInfo : 読み込んだモデル(メッシュ・マテリアル・テクスチャ・大きさ)
 // g_aObject     : 配置したオブジェクト(どのモデルをどこに置いたか)
 //
+// カメラとプレイヤーの間にあるオブジェクトは、プレイヤーが見えるように半透明にする。
+// 半透明のオブジェクトは後ろの物が透けて見えるよう、他の物を全て描画した後に
+// DrawObjectTranslucent で描画する。
+//
 //==================================================================================
 //**********************************************************************************
 // *** インクルードファイル ***
@@ -13,12 +17,16 @@
 #include "object.h"
 #include "wall.h"
 #include "effect.h"
+#include "player.h"
 
 //**********************************************************************************
 // *** マクロ定義 ***
 //**********************************************************************************
 #define VTX_MIN_INIT		(10000.0f)		// 頂点の最小値を求める時の初期値
 #define VTX_MAX_INIT		(-10000.0f)		// 頂点の最大値を求める時の初期値
+
+// --- プレイヤーを隠すオブジェクトの判定 ---
+#define OCCLUDE_BOX_MARGIN	(1.0f)			// 大まかな判定の箱の余白 (最小・最大座標は整数に丸められているため)
 
 // --- g_aPos の添字 (各軸の最小・最大を取った頂点) ---
 #define VTXIDX_MIN_X		(0)				// X が最小の頂点
@@ -37,6 +45,9 @@ static void CalcObjectSize(int nIdxInfo);
 static bool CollisionObjectRect(const Object *pObject, D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove, bool *pColl);
 static bool CollisionObjectCross(const Object *pObject, D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove, float fHeight, bool *pColl);
 static D3DXVECTOR3 GetRotatedCorner(const Object *pObject, float fOffsetX, float fOffsetZ);
+static void CalcObjectWorldMatrix(const Object *pObject, D3DXMATRIX *pMtxWorld);
+static void DrawObjectModel(Object *pObject, LPOBJECTINFO pInfo);
+static bool IsObjectHitByRay(const Object *pObject, const D3DXVECTOR3 *pPosStart, const D3DXVECTOR3 *pVecRay, float fLength);
 
 //**********************************************************************************
 // *** グローバル変数 ***
@@ -58,7 +69,7 @@ void InitObject(void)
 	ZeroMemory(&g_aPos[0][0], sizeof g_aPos);
 
 	for (int nCntInfo = 0; nCntInfo < MAX_OBJECT; nCntInfo++)
-	{
+	{ // 全モデル情報を初期化
 		g_aObjectInfo[nCntInfo].mtxMin = D3DXVECTOR3(VTX_MIN_INIT, VTX_MIN_INIT, VTX_MIN_INIT);
 		g_aObjectInfo[nCntInfo].mtxMax = D3DXVECTOR3(VTX_MAX_INIT, VTX_MAX_INIT, VTX_MAX_INIT);
 	}
@@ -74,7 +85,7 @@ void InitObject(void)
 void UninitObject(void)
 {
 	for (int nCntInfo = 0; nCntInfo < MAX_OBJECT; nCntInfo++)
-	{
+	{ // 全モデルを破棄
 		LPOBJECTINFO pInfo = &g_aObjectInfo[nCntInfo];		// 破棄するモデル
 
 		/*** メッシュ・マテリアル・テクスチャの破棄 ***/
@@ -82,64 +93,85 @@ void UninitObject(void)
 		RELEASE(pInfo->pBuffMat);
 
 		for (int nCntTex = 0; nCntTex < MAX_OBJTEXTURE; nCntTex++)
-		{
+		{ // 全テクスチャを破棄
 			RELEASE(pInfo->apTexture[nCntTex]);
 		}
 	}
 }
 
 //==================================================================================
-// --- オブジェクトの更新処理 ---
+// --- オブジェクトの更新処理 (プレイヤーを隠しているオブジェクトのα値を変える) ---
 //==================================================================================
 void UpdateObject(void)
 {
 	PrintDebugProc("%d\n", g_nCounterObjectInfo);
-}
 
-//==================================================================================
-// --- オブジェクトの描画処理 ---
-//==================================================================================
-void DrawObject(void)
-{
-	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
-	D3DXMATRIX mtxRot, mtxTrans;					// 計算用マトリックス
-	D3DMATERIAL9 matDef;							// 現在のマテリアル保存用
+	D3DXVECTOR3 posStart, vecRay;		// カメラの視点からプレイヤーへのレイ
+	float fLength = 0.0f;				// 視点からプレイヤーまでの距離
+
+	if (GetCameraToPlayerRay(&posStart, &vecRay, &fLength) == false)
+	{ // プレイヤーを操作する画面以外では行わない
+		return;
+	}
 
 	for (int nCntObject = 0; nCntObject < MAX_OBJECT; nCntObject++)
-	{
-		Object *pObject = &g_aObject[nCntObject];				// 描画するオブジェクト
-		LPOBJECTINFO pInfo = &g_aObjectInfo[pObject->nType];	// オブジェクトのモデル
+	{ // 全オブジェクトを更新
+		Object *pObject = &g_aObject[nCntObject];		// 更新するオブジェクト
 
-		if (pObject->bUse == false || pInfo->bSafe == false)
-		{ // 未使用 or モデルが読み込めていない
+		if (pObject->bUse == false)
+		{ // 未使用
 			continue;
 		}
 
-		/*** ワールドマトリックスの計算 (回転 → 平行移動の順) ***/
-		D3DXMatrixIdentity(&pObject->mtxWorld);
+		pObject->fAlpha = UpdateOccludeAlpha(pObject->fAlpha, IsObjectHitByRay(pObject, &posStart, &vecRay, fLength));
+	}
+}
 
-		D3DXMatrixRotationYawPitchRoll(&mtxRot, pObject->rot.y, pObject->rot.x, pObject->rot.z);
-		D3DXMatrixMultiply(&pObject->mtxWorld, &pObject->mtxWorld, &mtxRot);
+//==================================================================================
+// --- 不透明なオブジェクトの描画処理 ---
+//==================================================================================
+void DrawObject(void)
+{
+	for (int nCntObject = 0; nCntObject < MAX_OBJECT; nCntObject++)
+	{ // 全オブジェクトから不透明な物を描画
+		Object *pObject = &g_aObject[nCntObject];				// 描画するオブジェクト
+		LPOBJECTINFO pInfo = &g_aObjectInfo[pObject->nType];	// オブジェクトのモデル
 
-		D3DXMatrixTranslation(&mtxTrans, pObject->pos.x, pObject->pos.y, pObject->pos.z);
-		D3DXMatrixMultiply(&pObject->mtxWorld, &pObject->mtxWorld, &mtxTrans);
-
-		pDevice->SetTransform(D3DTS_WORLD, &pObject->mtxWorld);
-
-		/*** マテリアルごとに描画 ***/
-		pDevice->GetMaterial(&matDef);
-
-		D3DXMATERIAL *pMat = (D3DXMATERIAL*)pInfo->pBuffMat->GetBufferPointer();		// マテリアルデータ
-
-		for (int nCntMat = 0; nCntMat < (int)pInfo->dwNumMat; nCntMat++)
-		{
-			pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
-			pDevice->SetTexture(0, pInfo->apTexture[nCntMat]);
-			pInfo->pMesh->DrawSubset(nCntMat);
+		if (pObject->bUse == false || pInfo->bSafe == false || pObject->fAlpha < 1.0f)
+		{ // 未使用 or モデルが読み込めていない or 半透明(DrawObjectTranslucent で描画)
+			continue;
 		}
 
-		pDevice->SetMaterial(&matDef);
+		DrawObjectModel(pObject, pInfo);
 	}
+}
+
+//==================================================================================
+// --- 半透明なオブジェクトの描画処理 ---
+// ※ 後ろの物が透けるよう、他の3Dオブジェクトを全て描画した後に呼ぶこと
+//==================================================================================
+void DrawObjectTranslucent(void)
+{
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
+
+	/*** Zバッファへの書き込みを無効にする (重なった半透明の物同士が消えないように) ***/
+	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+
+	for (int nCntObject = 0; nCntObject < MAX_OBJECT; nCntObject++)
+	{ // 全オブジェクトから半透明な物を描画
+		Object *pObject = &g_aObject[nCntObject];				// 描画するオブジェクト
+		LPOBJECTINFO pInfo = &g_aObjectInfo[pObject->nType];	// オブジェクトのモデル
+
+		if (pObject->bUse == false || pInfo->bSafe == false || pObject->fAlpha >= 1.0f)
+		{ // 未使用 or モデルが読み込めていない or 不透明(DrawObject で描画済み)
+			continue;
+		}
+
+		DrawObjectModel(pObject, pInfo);
+	}
+
+	/*** 描画設定を元に戻す ***/
+	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
 }
 
 //==================================================================================
@@ -151,7 +183,7 @@ _Check_return_ HRESULT LoadObject(_In_ const char *pXFileName)
 	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
 
 	for (int nCntInfo = 0; nCntInfo < MAX_OBJECT; nCntInfo++)
-	{
+	{ // 未使用のモデル情報を探して読み込み
 		LPOBJECTINFO pInfo = &g_aObjectInfo[nCntInfo];		// 読み込み先のモデル
 
 		if (pInfo->bUse == true)
@@ -204,7 +236,7 @@ _Check_return_ HRESULT LoadObject(_In_ const char *pXFileName)
 void SetObject(_In_ D3DXVECTOR3 pos, _In_ D3DXVECTOR3 rot, _In_ int nType, _In_ COLLISIONTYPE collisionType, _In_opt_ const char *pCode)
 {
 	for (int nCntObject = 0; nCntObject < MAX_OBJECT; nCntObject++)
-	{
+	{ // 未使用のオブジェクトを探して配置
 		Object *pObject = &g_aObject[nCntObject];		// 配置先のオブジェクト
 
 		if (pObject->bUse == true)
@@ -224,6 +256,7 @@ void SetObject(_In_ D3DXVECTOR3 pos, _In_ D3DXVECTOR3 rot, _In_ int nType, _In_ 
 		pObject->nType = nType;
 		pObject->collisionType = collisionType;
 		pObject->bUse = true;
+		pObject->fAlpha = 1.0f;
 		pObject->fWidth = pInfo->mtxMax.x - pInfo->mtxMin.x;
 		pObject->fHeight = pInfo->mtxMax.y - pInfo->mtxMin.y;
 		pObject->fDepth = pInfo->mtxMax.z - pInfo->mtxMin.z;
@@ -246,12 +279,12 @@ bool CollisionObject(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove
 	g_nCountCollision = 0;
 
 	if (GetMode() != MODE_GAME)
-	{
+	{ // ゲーム画面以外は判定しない
 		return false;
 	}
 
 	for (int nCntObject = 0; nCntObject < MAX_OBJECT; nCntObject++)
-	{
+	{ // 全オブジェクトとの当たり判定
 		const Object *pObject = &g_aObject[nCntObject];		// 判定するオブジェクト
 
 		if (pObject->bUse == false)
@@ -260,7 +293,7 @@ bool CollisionObject(D3DXVECTOR3 *pPos, D3DXVECTOR3 *pPosOld, D3DXVECTOR3 *pMove
 		}
 
 		switch (pObject->collisionType)
-		{
+		{ // 当たり判定の種類ごとに判定
 		case COLLISIONTYPE_RECT:		// 回転を考慮しない箱
 			if (CollisionObjectRect(pObject, pPos, pPosOld, pMove, pColl)) bLand = true;
 			break;
@@ -291,12 +324,12 @@ Object *GetObject(void)
 ObjectInfo *GetObjectInfo(_In_ int nType)
 {
 	if (nType < 0 || nType >= MAX_OBJECT)
-	{
+	{ // 番号が範囲外
 		return NULL;
 	}
 
 	if (g_aObjectInfo[nType].bSafe == false)
-	{
+	{ // モデルが読み込めていない
 		return NULL;
 	}
 
@@ -310,7 +343,7 @@ ObjectInfo *GetObjectInfo(_In_ int nType)
 D3DXVECTOR3 GetObjectMVector(int nType, int nXYZ)
 {
 	if (nType < 0 || nType >= MAX_OBJECT || nXYZ < 0 || nXYZ >= VTXIDX_MAX)
-	{
+	{ // 番号が範囲外
 		return VECNULL;
 	}
 
@@ -324,6 +357,98 @@ D3DXVECTOR3 GetObjectMVector(int nType, int nXYZ)
 //==================================================================================
 
 //==================================================================================
+// --- オブジェクトのワールドマトリックスの計算 (回転 → 平行移動の順) ---
+//==================================================================================
+static void CalcObjectWorldMatrix(const Object *pObject, D3DXMATRIX *pMtxWorld)
+{
+	D3DXMATRIX mtxRot, mtxTrans;		// 計算用マトリックス
+
+	D3DXMatrixRotationYawPitchRoll(&mtxRot, pObject->rot.y, pObject->rot.x, pObject->rot.z);
+	D3DXMatrixTranslation(&mtxTrans, pObject->pos.x, pObject->pos.y, pObject->pos.z);
+	D3DXMatrixMultiply(pMtxWorld, &mtxRot, &mtxTrans);
+}
+
+//==================================================================================
+// --- オブジェクトのモデルの描画 ---
+//==================================================================================
+static void DrawObjectModel(Object *pObject, LPOBJECTINFO pInfo)
+{
+	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
+	D3DMATERIAL9 matDef;							// 現在のマテリアル保存用
+
+	CalcObjectWorldMatrix(pObject, &pObject->mtxWorld);
+	pDevice->SetTransform(D3DTS_WORLD, &pObject->mtxWorld);
+
+	/*** マテリアルごとに描画 ***/
+	pDevice->GetMaterial(&matDef);
+
+	D3DXMATERIAL *pMat = (D3DXMATERIAL*)pInfo->pBuffMat->GetBufferPointer();		// マテリアルデータ
+
+	for (int nCntMat = 0; nCntMat < (int)pInfo->dwNumMat; nCntMat++)
+	{ // 全マテリアルを描画
+		D3DMATERIAL9 matDraw = pMat[nCntMat].MatD3D;		// 描画に使うマテリアル
+		matDraw.Diffuse.a *= pObject->fAlpha;				// オブジェクトの透明度を反映
+
+		pDevice->SetMaterial(&matDraw);
+		pDevice->SetTexture(0, pInfo->apTexture[nCntMat]);
+		pInfo->pMesh->DrawSubset(nCntMat);
+	}
+
+	pDevice->SetMaterial(&matDef);
+}
+
+//==================================================================================
+// --- レイがオブジェクトのメッシュに当たるか ---
+// pPosStart : レイの始点 / pVecRay : レイの向き(単位ベクトル) / fLength : レイの長さ
+// 戻り値 : レイの長さより手前でメッシュに当たったか
+//==================================================================================
+static bool IsObjectHitByRay(const Object *pObject, const D3DXVECTOR3 *pPosStart, const D3DXVECTOR3 *pVecRay, float fLength)
+{
+	const ObjectInfo *pInfo = &g_aObjectInfo[pObject->nType];		// オブジェクトのモデル
+
+	if (pInfo->bSafe == false)
+	{ // モデルが読み込めていない
+		return false;
+	}
+
+	/*** レイをオブジェクトのローカル座標系に変換 ***/
+	D3DXMATRIX mtxWorld, mtxInverse;		// ワールドマトリックスとその逆行列
+
+	CalcObjectWorldMatrix(pObject, &mtxWorld);
+	if (D3DXMatrixInverse(&mtxInverse, NULL, &mtxWorld) == NULL)
+	{ // 逆行列が求められない
+		return false;
+	}
+
+	D3DXVECTOR3 posLocal, vecLocal;			// ローカル座標系のレイの始点と向き
+
+	D3DXVec3TransformCoord(&posLocal, pPosStart, &mtxInverse);
+	D3DXVec3TransformNormal(&vecLocal, pVecRay, &mtxInverse);
+	D3DXVec3Normalize(&vecLocal, &vecLocal);
+
+	/*** まず箱で大まかに判定 (メッシュの判定は重いため) ***/
+	D3DXVECTOR3 vecMargin = D3DXVECTOR3(OCCLUDE_BOX_MARGIN, OCCLUDE_BOX_MARGIN, OCCLUDE_BOX_MARGIN);		// 箱の余白
+	D3DXVECTOR3 posBoxMin = pInfo->mtxMin - vecMargin;		// 箱の最小座標
+	D3DXVECTOR3 posBoxMax = pInfo->mtxMax + vecMargin;		// 箱の最大座標
+
+	if (D3DXBoxBoundProbe(&posBoxMin, &posBoxMax, &posLocal, &vecLocal) == FALSE)
+	{ // 箱に当たらない
+		return false;
+	}
+
+	/*** メッシュとの判定 ***/
+	BOOL bHit = FALSE;			// 当たったか
+	float fDistance = 0.0f;		// 当たった位置までの距離
+
+	if (FAILED(D3DXIntersect(pInfo->pMesh, &posLocal, &vecLocal, &bHit, NULL, NULL, NULL, &fDistance, NULL, NULL)))
+	{ // 判定に失敗
+		return false;
+	}
+
+	return (bHit != FALSE && fDistance < fLength);
+}
+
+//==================================================================================
 // --- モデルのマテリアルに指定されたテクスチャの読み込み ---
 //==================================================================================
 static void LoadObjectTexture(LPOBJECTINFO pInfo, const char *pXFileName)
@@ -332,7 +457,7 @@ static void LoadObjectTexture(LPOBJECTINFO pInfo, const char *pXFileName)
 	D3DXMATERIAL *pMat = (D3DXMATERIAL*)pInfo->pBuffMat->GetBufferPointer();	// マテリアルデータ
 
 	for (int nCntMat = 0; nCntMat < (int)pInfo->dwNumMat; nCntMat++)
-	{
+	{ // 全マテリアルのテクスチャを読み込み
 		if (pMat[nCntMat].pTextureFilename == NULL)
 		{ // テクスチャ無し
 			continue;
@@ -369,7 +494,7 @@ static void CalcObjectSize(int nIdxInfo)
 	pInfo->pMesh->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtxBuff);
 
 	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++, pVtxBuff += dwSizeFVF)
-	{
+	{ // 全頂点から最小・最大の座標を求める
 		D3DXVECTOR3 vtx = *(D3DXVECTOR3*)pVtxBuff;		// 頂点座標 (頂点データの先頭)
 
 		/*** 最小値 ***/
@@ -415,7 +540,7 @@ static bool CollisionObjectRect(const Object *pObject, D3DXVECTOR3 *pPos, D3DXVE
 		pPos->y = posMin.y;
 	}
 	else if (pPosOld->y >= posMax.y)
-	{
+	{ // 前フレームで上面より上にいた : 上に乗せる
 		pPos->y = posMax.y;
 		pMove->y = 0.0f;
 		bLand = true;
@@ -428,13 +553,13 @@ static bool CollisionObjectRect(const Object *pObject, D3DXVECTOR3 *pPos, D3DXVE
 		g_nCountCollision++;
 	}
 	else if (pPosOld->z >= posMax.z)
-	{
+	{ // 前フレームで奥側にいた : 奥へ押し戻す
 		pPos->z = posMax.z;
 		g_nCountCollision++;
 	}
 
 	if (pColl != NULL)
-	{
+	{ // 当たった通知の出力先あり
 		*pColl = true;
 	}
 
@@ -469,7 +594,7 @@ static bool CollisionObjectCross(const Object *pObject, D3DXVECTOR3 *pPos, D3DXV
 	bool abInside[4] = {};						// 各辺の内側にいるか
 
 	for (int nCntLine = 0; nCntLine < 4; nCntLine++)
-	{
+	{ // 4辺それぞれで判定
 		const D3DXVECTOR3 *pStart = &aPosCorner[nCntLine];					// 辺の始点
 		D3DXVECTOR3 vecLine = aPosCorner[(nCntLine + 1) % 4] - *pStart;		// 辺のベクトル
 
@@ -520,7 +645,7 @@ static bool CollisionObjectCross(const Object *pObject, D3DXVECTOR3 *pPos, D3DXV
 		pMove->y = 0.0f;
 
 		if (pColl != NULL)
-		{
+		{ // 当たった通知の出力先あり
 			*pColl = true;
 		}
 

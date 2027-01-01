@@ -50,7 +50,7 @@ void InitMeshSphere(void)
 void UninitMeshSphere(void)
 {
 	for (int nCntSphere = 0; nCntSphere < MAX_MESH; nCntSphere++)
-	{
+	{ // 全球のバッファを破棄
 		/*** 頂点バッファ・インデックスバッファの破棄 ***/
 		RELEASE(g_aMeshSphere[nCntSphere].pVtxBuff);
 		RELEASE(g_aMeshSphere[nCntSphere].pIdxBuff);
@@ -75,7 +75,7 @@ void DrawMeshSphere(void)
 	D3DXMATRIX mtxRot, mtxTrans;					// 計算用マトリックス
 
 	for (int nCntSphere = 0; nCntSphere < MAX_MESH; nCntSphere++)
-	{
+	{ // 全球を描画
 		LPMESHSPHERE pSphere = &g_aMeshSphere[nCntSphere];		// 描画する球
 
 		if (pSphere->bUse == false)
@@ -93,7 +93,7 @@ void DrawMeshSphere(void)
 		D3DXMatrixMultiply(&pSphere->mtxWorld, &pSphere->mtxWorld, &mtxTrans);
 
 		if (pSphere->pMtxParent != NULL)
-		{
+		{ // 親マトリックスがあれば掛け合わせる
 			D3DXMatrixMultiply(&pSphere->mtxWorld, &pSphere->mtxWorld, pSphere->pMtxParent);
 		}
 
@@ -127,7 +127,7 @@ void DrawMeshSphere(void)
 int SetMeshSphere(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXCOLOR col, int nXBlock, int nYBlock, float fRadius, bool bDisp)
 {
 	for (int nCntSphere = 0; nCntSphere < MAX_MESH; nCntSphere++)
-	{
+	{ // 未使用の球を探して設置
 		LPMESHSPHERE pSphere = &g_aMeshSphere[nCntSphere];		// 設置先の球
 
 		if (pSphere->bUse == true)
@@ -188,7 +188,7 @@ int SetParentSphere(D3DXVECTOR3 pos, D3DXVECTOR3 rot, D3DXCOLOR col, int nXBlock
 LPMESHSPHERE GetMeshSphere(int nIdxSphere)
 {
 	if (nIdxSphere < 0 || nIdxSphere >= g_nCounterSphere)
-	{
+	{ // 番号が範囲外
 		return NULL;
 	}
 
@@ -201,7 +201,7 @@ LPMESHSPHERE GetMeshSphere(int nIdxSphere)
 bool CollisionSphereToSphere(LPMESHSPHERE pSphere, LPMESHSPHERE pSphereAnother)
 {
 	if (pSphere == NULL || pSphereAnother == NULL)
-	{
+	{ // どちらかの球が無効
 		return false;
 	}
 
@@ -219,7 +219,7 @@ bool CollisionSphereToSphere(LPMESHSPHERE pSphere, LPMESHSPHERE pSphereAnother)
 bool CollisionLPSphere(LPMESHSPHERE pSphere, D3DXVECTOR3 pos, float fMag)
 {
 	if (pSphere == NULL || pSphere->bUse == false)
-	{
+	{ // 球が無効 or 未使用
 		return false;
 	}
 
@@ -241,7 +241,7 @@ static D3DXVECTOR3 GetSphereWorldPos(const MeshSphere *pSphere, bool bUseMtxWorl
 	}
 
 	if (bUseMtxWorld)
-	{
+	{ // ワールドマトリックスの位置を返す
 		return D3DXVECTOR3(pSphere->mtxWorld._41, pSphere->mtxWorld._42, pSphere->mtxWorld._43);
 	}
 
@@ -277,12 +277,12 @@ static void CreateSphereBuffer(LPMESHSPHERE pSphere)
 		if (nCntCap == 1)
 		{ // 側面の格子 (上から順に)
 			for (int nCntY = 0; nCntY <= nYBlock; nCntY++)
-			{
+			{ // 縦方向の段を順に設定
 				float fRingRadius = sinf((float)(nCntY + 1) * fAngleY) * pSphere->fRadius;		// この段の半径
 				float fHeight = cosf((float)(nCntY + 1) * fAngleY) * pSphere->fRadius;			// この段の高さ
 
 				for (int nCntX = 0; nCntX <= nXBlock; nCntX++, pVtx++)
-				{
+				{ // 円周上の頂点を順に設定
 					float fAngle = (D3DX_2PI / (float)nXBlock) * nCntX;		// 円周上の角度
 					D3DXVECTOR3 nor;										// 法線
 
@@ -302,7 +302,7 @@ static void CreateSphereBuffer(LPMESHSPHERE pSphere)
 		float fSign = (nCntCap == 0) ? 1.0f : -1.0f;		// 上下の向き
 
 		for (int nCntVtx = 0; nCntVtx < SPHERE_CAP_VTX_NUM(nXBlock); nCntVtx++, pVtx++)
-		{
+		{ // 極の蓋の頂点を順に設定
 			int nRing = (nCntVtx == 0) ? 0 : 1;													// 0 : 極 / 1 : 1段目
 			float fRingRadius = sinf(nRing * fAngleY) * pSphere->fRadius;						// この段の半径
 			float fHeight = cosf(nRing * fAngleY) * pSphere->fRadius * fSign;					// この段の高さ

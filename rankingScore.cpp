@@ -122,11 +122,11 @@ void InitRankingScore(void)
 	g_pVtxBuffRankingScore->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++, pVtx += 4 * NUM_PLACE)
-	{
+	{ // 全順位の頂点を設定
 		SetVertexPosRanking(pVtx, &pRankingTop[nCntRank]);
 
 		for (int nCntPlace = 0; nCntPlace < NUM_PLACE; nCntPlace++)
-		{
+		{ // 全桁の初期値を設定
 			SetDefaultPolygon2D(&pVtx[nCntPlace * 4]);
 			pVtx[nCntPlace * 4 + 1].tex.x = NUM_TEX_WIDTH;
 			pVtx[nCntPlace * 4 + 3].tex.x = NUM_TEX_WIDTH;
@@ -170,7 +170,7 @@ void UpdateRankingScore(void)
 		&& GetJoypadPress(JOYKEY_X) && GetJoypadPress(JOYKEY_Y));							// パッドのリセット入力
 
 	if ((bResetKeyboard || bResetJoypad) && g_bScoreReseted == false)
-	{
+	{ // リセット入力があり、まだリセットしていない
 		ResetRankingScore();
 	}
 
@@ -178,7 +178,7 @@ void UpdateRankingScore(void)
 	if (GetKeyboardTrigger(DIK_RETURN) || GetJoypadTrigger(JOYKEY_A) || GetJoypadTrigger(JOYKEY_START))
 	{
 		for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
-		{
+		{ // 全順位の初期位置を設定
 			pRankingTop[nCntRank].pos = GetGoalPosRanking(nCntRank);
 			pRankingTop[nCntRank].fRot = 0.0f;
 		}
@@ -189,7 +189,7 @@ void UpdateRankingScore(void)
 	g_pVtxBuffRankingScore->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++, pVtx += 4 * NUM_PLACE)
-	{
+	{ // 全順位を更新
 		PRANKING pRanking = &pRankingTop[nCntRank];		// 更新する順位
 
 		if (g_nCurrentMoveRankingScore == nCntRank)
@@ -202,7 +202,7 @@ void UpdateRankingScore(void)
 				g_nCurrentMoveRankingScore--;
 			}
 			else
-			{
+			{ // 移動中は回転させる
 				pRanking->fRot += RANKING_ROT_SPEED;
 			}
 		}
@@ -214,12 +214,12 @@ void UpdateRankingScore(void)
 		if (pRanking->bAdd == true)
 		{ // 今回のスコア : 点滅
 			if ((g_nCounterRankingScore % BLINK_INTERVAL) <= BLINK_INTERVAL / 2)
-			{
+			{ // 周期の前半 : 薄くする
 				pRanking->col.a -= BLINK_SPEED;
 				if (pRanking->col.a < BLINK_ALPHA_MIN) pRanking->col.a = BLINK_ALPHA_MIN;
 			}
 			else
-			{
+			{ // 周期の後半 : 濃くする
 				pRanking->col.a += BLINK_SPEED;
 				if (pRanking->col.a > 1.0f) pRanking->col.a = 1.0f;
 			}
@@ -229,7 +229,7 @@ void UpdateRankingScore(void)
 		SetVertexPosRanking(pVtx, pRanking);
 
 		for (int nCntVtx = 0; nCntVtx < 4 * NUM_PLACE; nCntVtx++)
-		{
+		{ // 全桁にα値を反映
 			pVtx[nCntVtx].col = D3DXCOLOR(1.0f, 1.0f, 1.0f, pRanking->col.a);
 		}
 	}
@@ -269,7 +269,7 @@ void SetRankingScore(void)
 	g_pVtxBuffRankingScore->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
-	{
+	{ // 全順位の桁を設定
 		int nDivisor = 1;		// 桁を取り出すための除数
 
 		for (int nCntPlace = 1; nCntPlace < NUM_PLACE; nCntPlace++)
@@ -314,7 +314,7 @@ void AddRankingScore(int nScore)
 	LoadRankingScore(pRankingTop);
 
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
-	{
+	{ // 現在のスコアを配列へ取り出す
 		aScore[nCntRank] = pRankingTop[nCntRank].nScore;
 	}
 
@@ -333,7 +333,7 @@ void AddRankingScore(int nScore)
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
 	{
 		if (pRankingTop[nCntRank].nScore == g_nScoreCurrent)
-		{
+		{ // 今回のスコアと同じ順位
 			pRankingTop[nCntRank].bAdd = true;
 			break;
 		}
@@ -342,7 +342,7 @@ void AddRankingScore(int nScore)
 	/*** ファイルに保存 ***/
 	FILE *pFile = fopen(GetRankingFileName(GetGameDifficulty()), "wb");		// ランキングファイル
 	if (pFile == NULL)
-	{
+	{ // ファイルを開けなかった
 		MessageBox(GetActiveWindow(), "ランキングデータの書き出しに失敗！", "警告", MB_ICONWARNING);
 		return;
 	}
@@ -362,18 +362,18 @@ static void LoadRankingScore(PRANKING pRanking)
 	if (pFile == NULL)
 	{ // 読み込みに失敗した場合、既定のランキングを使う
 		for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
-		{
+		{ // 上位ほど高い既定のスコアを設定
 			aBuffer[nCntRank] = DEFAULT_RANKING_SCORE * (MAX_RANKING - nCntRank);
 		}
 	}
 	else
-	{
+	{ // 読み込みに成功
 		fread(aBuffer, sizeof(int), MAX_RANKING, pFile);
 		fclose(pFile);
 	}
 
 	for (int nCntRank = 0; nCntRank < MAX_RANKING; nCntRank++)
-	{
+	{ // 読み込んだスコアを順位へ設定
 		pRanking[nCntRank].nRankingScore = nCntRank;
 		pRanking[nCntRank].nScore = aBuffer[nCntRank];
 		if (pRanking[nCntRank].nScore == 0) pRanking[nCntRank].bUse = false;
@@ -401,11 +401,11 @@ static void ResetRankingScore(void)
 	BOOL bSucceed = CopyFileA(FILENAME_RESET, GetRankingFileName(GetGameDifficulty()), FALSE);		// 上書きに成功したか
 
 	if (bSucceed == FALSE)
-	{
+	{ // リセットに失敗
 		GenerateMessageBox(MB_ICONERROR, "FAILED", "Reset has Failed.");
 	}
 	else
-	{
+	{ // リセットに成功
 		GenerateMessageBox(MB_ICONINFORMATION, "SUCCEEDED", "Score has Reseted.");
 	}
 
@@ -418,7 +418,7 @@ static void ResetRankingScore(void)
 static const char *GetRankingFileName(GAMEDIFFICULTY difficulty)
 {
 	switch (difficulty)
-	{
+	{ // 難易度ごとのファイル名を返す
 	case GAMEDIFFICULTY_EASY:	return FILENAME_RANKING_EASY;
 	case GAMEDIFFICULTY_HARD:	return FILENAME_RANKING_HARD;
 	default:					return FILENAME_RANKING_NORMAL;
@@ -439,7 +439,7 @@ static D3DXVECTOR3 GetGoalPosRanking(int nRank)
 static void SetVertexPosRanking(VERTEX_2D *pVtx, const RANKING *pRanking)
 {
 	for (int nCntPlace = 0; nCntPlace < NUM_PLACE; nCntPlace++, pVtx += 4)
-	{
+	{ // 全桁の頂点を設定
 		D3DXVECTOR3 posPlace = D3DXVECTOR3(pRanking->pos.x + ((NUM_WIDTH * 2.0f) * nCntPlace), pRanking->pos.y, 0.0f);	// この桁の中心
 
 		RollPolygon(pVtx, posPlace, NUM_WIDTH, NUM_HEIGHT, pRanking->fRot, 1);

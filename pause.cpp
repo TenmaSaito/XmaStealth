@@ -174,7 +174,7 @@ void UpdatePause(void)
 
 			nPauseType++;
 			if (FAILED(CheckIndex(PAUSE_TYPE_MAX, nPauseType, PAUSE_TYPE_CONTINUE)))
-			{
+			{ // 最後を超えたら最初へ
 				nPauseType = PAUSE_TYPE_CONTINUE;
 			}
 		}
@@ -186,7 +186,7 @@ void UpdatePause(void)
 
 			nPauseType--;
 			if (FAILED(CheckIndex(PAUSE_TYPE_MAX, nPauseType, PAUSE_TYPE_CONTINUE)))
-			{
+			{ // 最初より前なら最後へ
 				nPauseType = PAUSE_TYPE_EXIT;
 			}
 		}
@@ -208,7 +208,7 @@ void UpdatePause(void)
 	pVtx += 4;		// 背景は更新しない
 
 	for (int nCntPause = PAUSE_TYPE_CONTINUE; nCntPause < PAUSE_TYPE_MAX; nCntPause++, pVtx += 4)
-	{
+	{ // 全アイコンの色を更新
 		D3DXCOLOR col = (nCntPause == g_currentPauseType) ? PAUSE_SELECT_COLOR : PAUSE_UNSELECT_COLOR;	// アイコンの色
 
 		SetIconVertexPause(pVtx, &g_aPauseIcon[nCntPause], col);
@@ -234,7 +234,7 @@ void DrawPause(void)
 	pDevice->SetFVF(FVF_VERTEX_2D);
 
 	for (int nCntPause = 0; nCntPause < PAUSE_TYPE_MAX; nCntPause++)
-	{
+	{ // 全ポリゴンを描画
 		/*** テクスチャの設定・ポリゴンの描画 (背景はテクスチャ無し) ***/
 		pDevice->SetTexture(0, g_apTexturePause[nCntPause]);
 		pDevice->DrawPrimitive(D3DPT_TRIANGLESTRIP, 4 * nCntPause, 2);
@@ -247,7 +247,7 @@ void DrawPause(void)
 static void DoPauseSwitch(PAUSE_TYPE type)
 {
 	switch (type)
-	{
+	{ // 選択中のアイコンに応じた処理
 	case PAUSE_TYPE_CONTINUE:		// 再開 : ポーズを解除
 		SetEnablePause(false);
 		break;

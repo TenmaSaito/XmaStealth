@@ -64,7 +64,7 @@ void InitScore(void)
 void UninitScore(void)
 {
 	for (int nCntScore = 0; nCntScore < MAX_SCORE; nCntScore++)
-	{
+	{ // 全スコアの頂点バッファを破棄
 		/*** 頂点バッファの破棄 ***/
 		RELEASE(g_aScore[nCntScore].pVtxBuff);
 	}
@@ -86,7 +86,7 @@ void DrawScore(void)
 	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
 
 	for (int nCntScore = 0; nCntScore < MAX_SCORE; nCntScore++)
-	{
+	{ // 全スコアを描画
 		PSCORE pScore = &g_aScore[nCntScore];		// 描画するスコア
 
 		if (pScore->bUse == false)
@@ -116,7 +116,7 @@ int SetScore(int nScore, D3DXVECTOR3 posCenter, int nScoreNum)
 	LPDIRECT3DDEVICE9 pDevice = GetDevice();		// デバイス
 
 	for (int nCntScore = 0; nCntScore < MAX_SCORE; nCntScore++)
-	{
+	{ // 未使用のスコアを探して設置
 		PSCORE pScore = &g_aScore[nCntScore];		// 設置先のスコア
 
 		if (pScore->bUse == true)
@@ -143,7 +143,7 @@ int SetScore(int nScore, D3DXVECTOR3 posCenter, int nScoreNum)
 		pScore->pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
 		for (int nCntPlace = 0; nCntPlace < nScoreNum; nCntPlace++, pVtx += 4)
-		{
+		{ // 全桁の初期値を設定
 			SetDefaultPolygon2D(pVtx);
 		}
 
@@ -178,7 +178,7 @@ int GetScore(int nIdxScore)
 void AddScore(int nValue, int nIdxScore)
 {
 	if (IsValidIndexScore(nIdxScore) == false)
-	{
+	{ // 番号が無効
 		return;
 	}
 
@@ -186,7 +186,7 @@ void AddScore(int nValue, int nIdxScore)
 
 	pScore->nScore += nValue;
 	if (pScore->nScore <= 0)
-	{
+	{ // マイナスにしない
 		pScore->nScore = 0;
 	}
 
@@ -199,7 +199,7 @@ void AddScore(int nValue, int nIdxScore)
 void SetScore(int nScore, int nIdxScore)
 {
 	if (IsValidIndexScore(nIdxScore) == false)
-	{
+	{ // 番号が無効
 		return;
 	}
 
@@ -207,7 +207,7 @@ void SetScore(int nScore, int nIdxScore)
 
 	pScore->nScore = nScore;
 	if (pScore->nScore <= 0)
-	{
+	{ // マイナスにしない
 		pScore->nScore = 0;
 	}
 
@@ -221,7 +221,7 @@ void SetScore(int nScore, int nIdxScore)
 void MoveScore(D3DXVECTOR3 pos, int nIdxScore)
 {
 	if (IsValidIndexScore(nIdxScore) == false)
-	{
+	{ // 番号が無効
 		return;
 	}
 
@@ -267,7 +267,7 @@ static void UpdateVertexPosScore(PSCORE pScore)
 	pScore->pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntPlace = 0; nCntPlace < pScore->nScoreNum; nCntPlace++, pVtx += 4)
-	{
+	{ // 全桁の頂点を設定
 		D3DXVECTOR3 posPlace = pScore->pos;			// この桁の中心位置
 		posPlace.x += NUM_SPACE * nCntPlace;
 

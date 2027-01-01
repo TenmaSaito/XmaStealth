@@ -50,7 +50,7 @@ void InitBillBoard(void)
 void UninitBillBoard(void)
 {
 	for (int nCntBill = 0; nCntBill < MAX_BILLBOARD; nCntBill++)
-	{
+	{ // 全ビルボードの頂点バッファを破棄
 		/*** 頂点バッファの破棄 ***/
 		RELEASE(g_aBillboard[nCntBill].pVtxBuff);
 	}
@@ -62,7 +62,7 @@ void UninitBillBoard(void)
 void UpdateBillBoard(void)
 {
 	for (int nCntBill = 0; nCntBill < MAX_BILLBOARD; nCntBill++)
-	{
+	{ // 全ビルボードを更新
 		PBILLBOARD pBill = &g_aBillboard[nCntBill];		// 更新するビルボード
 
 		if (pBill->bUse == true)
@@ -89,7 +89,7 @@ void DrawBillBoard(void)
 	LIGHTING(pDevice, FALSE);
 
 	for (int nCntBill = 0; nCntBill < MAX_BILLBOARD; nCntBill++)
-	{
+	{ // 全ビルボードを描画
 		PBILLBOARD pBill = &g_aBillboard[nCntBill];		// 描画するビルボード
 
 		if (pBill->bUse == false)
@@ -138,7 +138,7 @@ int SetBillBoard(D3DXVECTOR3 pos, float fWidth, float fHeight, int nIdxTexture, 
 	VERTEX_3D *pVtx = NULL;							// 頂点情報へのポインタ
 
 	for (int nCntBill = 0; nCntBill < MAX_BILLBOARD; nCntBill++)
-	{
+	{ // 未使用のビルボードを探して設置
 		PBILLBOARD pBill = &g_aBillboard[nCntBill];		// 設置先のビルボード
 
 		if (pBill->bUse == true)
@@ -174,7 +174,7 @@ int SetBillBoard(D3DXVECTOR3 pos, float fWidth, float fHeight, int nIdxTexture, 
 		pVtx[3].pos = D3DXVECTOR3(fHalfWidth, -fHalfHeight, 0.0f);		// 右下
 
 		for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-		{
+		{ // 4頂点の共通項目を設定
 			pVtx[nCntVtx].nor = D3DXVECTOR3(0.0f, 0.0f, -1.0f);		// 法線(手前向き)
 			pVtx[nCntVtx].col = col;								// 頂点カラー
 		}

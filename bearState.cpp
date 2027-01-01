@@ -123,7 +123,7 @@ void SetBearStateColor(D3DXCOLOR col)
 	pBear->pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntVtx = 0; nCntVtx < 4; nCntVtx++)
-	{
+	{ // 4’¸“_‚ÉF‚ð”½‰f
 		pVtx[nCntVtx].col = pBear->col;
 	}
 

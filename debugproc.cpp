@@ -103,7 +103,7 @@ void PrintDebugProc(const char *fmt, ...)
 	va_start(args, fmt);
 
 	for (const char *p = fmt; *p != '\0'; p++)
-	{
+	{ // 書式文字列を1文字ずつ解析
 		if (*p != '%')
 		{ // 通常の文字はそのまま追加
 			char aChar[2] = { *p, '\0' };		// 1文字分の文字列
@@ -124,7 +124,7 @@ void PrintDebugProc(const char *fmt, ...)
 			if (*p == '\0') break;
 
 			for (int nCntValue = 0; nCntValue < nCount; nCntValue++)
-			{
+			{ // 指定された個数分の値を連結
 				AppendDebugValue(g_aStrDebug, sizeof g_aStrDebug, *p, &args, " ");
 			}
 		}
@@ -148,7 +148,7 @@ static void AppendDebugValue(char *pDest, size_t nDestSize, char cType, va_list 
 	char aValue[DEBUG_VALUE_MAX] = {};		// 値を文字列にしたもの
 
 	switch (cType)
-	{
+	{ // 型指定ごとに値を文字列へ変換
 	case 'd':		// 整数
 		_snprintf(aValue, sizeof aValue - 1, "%d%s", va_arg(*pArgs, int), pSeparator);
 		break;

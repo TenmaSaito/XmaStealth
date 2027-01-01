@@ -48,9 +48,9 @@ typedef enum
 typedef struct SoundChecker : public IXAudio2VoiceCallback
 {
 private:
-	HRESULT m_LastError;
-	bool m_bEnd;
-	bool m_bSubmit;
+	HRESULT m_LastError;		// 最後に発生したエラー
+	bool m_bEnd;		// 再生が終了したか
+	bool m_bSubmit;		// バッファーを処理中か
 
 public:
 

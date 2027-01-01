@@ -62,7 +62,7 @@ void InitMeshRing(void)
 	g_nIdxTextureRing = 0;
 
 	for (int nCntRing = 0; nCntRing < MAX_MESH; nCntRing++)
-	{
+	{ // 全リングを初期化
 		LPMESHRING pRing = &g_aRing[nCntRing];		// 初期化するリング
 
 		pRing->pos = VECNULL;
@@ -88,6 +88,8 @@ void InitMeshRing(void)
 			SetVertexMeshRing(pRing, D3DXCOLOR_NULL);
 		}
 
+		constexpr int n = MESH_IDX_NUM(6, MESHRING_YNUM);
+
 		/*** インデックスバッファの生成 ***/
 		if (SUCCEEDED(pDevice->CreateIndexBuffer(sizeof(WORD) * MESH_IDX_NUM(MESHRING_XNUM, MESHRING_YNUM),
 			D3DUSAGE_WRITEONLY,
@@ -112,7 +114,7 @@ void InitMeshRing(void)
 void UninitMeshRing(void)
 {
 	for (int nCntRing = 0; nCntRing < MAX_MESH; nCntRing++)
-	{
+	{ // 全リングのバッファを破棄
 		/*** 頂点バッファ・インデックスバッファの破棄 ***/
 		RELEASE(g_aRing[nCntRing].pVtxBuff);
 		RELEASE(g_aRing[nCntRing].pIdxBuff);
@@ -125,7 +127,7 @@ void UninitMeshRing(void)
 void UpdateMeshRing(void)
 {
 	for (int nCntRing = 0; nCntRing < MAX_MESH; nCntRing++)
-	{
+	{ // 全リングを更新
 		LPMESHRING pRing = &g_aRing[nCntRing];		// 更新するリング
 
 		if (pRing->bUse == false)
@@ -168,7 +170,7 @@ void DrawMeshRing(void)
 	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 
 	for (int nCntRing = 0; nCntRing < MAX_MESH; nCntRing++)
-	{
+	{ // 全リングを描画
 		LPMESHRING pRing = &g_aRing[nCntRing];		// 描画するリング
 
 		if (pRing->bUse == false)
@@ -202,6 +204,8 @@ void DrawMeshRing(void)
 			MESH_PRIM_NUM(MESHRING_XNUM, MESHRING_YNUM));	// 描画する三角形の数
 	}
 
+	constexpr int n = MESH_PRIM_NUM(MESHRING_XNUM, MESHRING_YNUM);
+
 	/*** アルファブレンディングを通常に戻す (重要！) ***/
 	pDevice->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -221,7 +225,7 @@ void DrawMeshRing(void)
 void SetMeshRing(D3DXVECTOR3 pos, D3DXVECTOR3 rot, float fRadiusInner, float fRadiusOuter, int nIdxTexture, float fSpdInner, float fSpdOuter, int nLife, D3DXCOLOR col)
 {
 	for (int nCntRing = 0; nCntRing < MAX_MESH; nCntRing++)
-	{
+	{ // 未使用のリングを探して発生
 		LPMESHRING pRing = &g_aRing[nCntRing];		// 発生させるリング
 
 		if (pRing->bUse == true)
@@ -278,7 +282,7 @@ static void SetVertexMeshRing(LPMESHRING pRing, D3DXCOLOR col)
 		float fRadius = (nCntY == 0) ? pRing->fRadiusOuter : pRing->fRadiusInner;		// この段の直径
 
 		for (int nCntX = 0; nCntX <= MESHRING_XNUM; nCntX++)
-		{
+		{ // 円周上の頂点を順に設定
 			float fAngle = (D3DX_2PI / (float)MESHRING_XNUM) * nCntX;		// 円周上の角度
 			int nIdxVtx = nCntX + (nCntY * (MESHRING_XNUM + 1));			// 頂点番号
 
